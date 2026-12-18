@@ -1,9 +1,24 @@
 # Deployment & Operations Runbook — Lady's Spa
 
 The product is fully runnable locally in **demo mode** with zero credentials.
-Cloud deployment (Supabase + Vercel + Android build) is prepared and documented
-below; it has **not** been executed from this environment because account
-credentials were not available. Follow this runbook to go live.
+The cloud stack is also **provisioned and live** (see the record below).
+Follow this runbook to reproduce, operate or redeploy it.
+
+## 0.1 Current production record (2026-12-18)
+
+| Piece | Provisioned state |
+|---|---|
+| GitHub | `https://github.com/csrl03/Ladys-Spa` (public, `main`), concise platform description on the repo + README. |
+| Supabase | Project ref `fomwqnaoegjspigbqxys` (`https://fomwqnaoegjspigbqxys.supabase.co`). Migration + seed applied through SQL Editor; 7 services, 11 business-hour rows and all RPC/RLS/Storage objects live. Admin account `admin@ladysspa.com` created, auto-confirmed and promoted to `profiles.role='admin'`; password delivered separately (not in git). Publishable key is the only client key. |
+| Vercel | Project `ladys-spa` (team `csrl03s-projects`), root `apps/web`, framework Vite/`vercel.json`, auto-deploys on push to `main`. Production: **https://ladys-spa.vercel.app**. Env vars (Production + Preview): `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key). First deploy: **Ready in 17 s**. |
+| GitHub ↔ Vercel | Vercel login connected to GitHub + Vercel GitHub App permissions updated; repository imported from `csrl03/Ladys-Spa` `main` / `apps/web`. |
+| Cloud smoke test | Passed on production with 0 console errors: admin login → client booking (Manicura Spa, reference JPEG uploaded to private bucket) → new appointment appeared on admin board **without reload** → signed reference image loaded → confirm → client phone lookup → cancel → admin modal/row updated to *Cancelada* live. Test row + uploaded object deleted afterwards. |
+| Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is a **demo-mode** build; rebuild with `--dart-define=DATA_MODE=supabase …` (see §4) to point it at the live backend. No emulator/device was connected for an interactive run. |
+
+Remaining owner actions: change the admin email/password to the owner's real
+inbox/password, replace contact/price/legal placeholders, build + install the
+cloud-configured Android APK on a device, and add edge rate limiting/cleanup
+before public promotion.
 
 ## 0. Prerequisites
 

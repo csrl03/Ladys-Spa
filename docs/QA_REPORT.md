@@ -3,8 +3,10 @@
 **Date:** 2026-12-17 · **Environment:** Windows 11, Node 25.4 / npm 11.8,
 Flutter 3.29.3 / Dart 3.7, PostgreSQL 18 (throwaway local cluster on port
 55432), Microsoft Edge via Playwright-core, in-app browser Lighthouse.
-Cloud services were not provisioned (no credentials); demo mode was verified
-end-to-end and SQL was verified locally.
+Local demo mode was verified end-to-end and SQL was verified locally on
+2026-12-17. On 2026-12-18 the stack was provisioned: Supabase project
+`fomwqnaoegjspigbqxys`, GitHub `csrl03/Ladys-Spa` and Vercel production
+https://ladys-spa.vercel.app; cloud smoke tests are recorded in §8.
 
 ## 1. Summary
 
@@ -17,6 +19,7 @@ end-to-end and SQL was verified locally.
 | Browser E2E mobile 390×844 (DPR 2) | **Passed**, 0 console/page errors, no horizontal overflow | `docs/screenshots/mobile-*.jpg` |
 | Lighthouse landing page | **Accessibility 100 · Best Practices 100 · SEO 100**, 0 failed audits | in-app browser Lighthouse JSON |
 | Flutter analyze / tests / APK | **0 analyze issues · 55/55 tests passed · debug APK built (99.0 MB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
+| Cloud production (Vercel + Supabase) | **Deployed**; live smoke passed (booking + image, realtime admin, signed URLs, confirm, lookup, cancel), 0 console errors | §8, `docs/evidence/cloud-smoke.txt` |
 
 ## 2. Web unit tests (24)
 
@@ -168,11 +171,25 @@ Parity notes and deviations (documented in `apps/mobile/README.md`):
 
 ## 7. Known gaps / not verified here
 
-- Supabase Cloud + Vercel + Play Console were not provisioned from this
-  environment; cloud smoke test remains an owner step (`docs/DEPLOYMENT.md`).
-- Real-device Android manual run and Play Store signing were not performed; see
-  Flutter section for what was verified (analyze, tests, APK build attempt).
+- Android live-device manual run against the cloud backend, Play Store release
+  signing and store review were not performed; see Flutter section + §8. The
+  built debug APK is demo-mode by default; cloud build uses dart-defines.
 - Load/concurrency testing at scale (k6/Locust) was not run; logic-level
-  concurrency is verified by SQL tests.
+  concurrency is verified by SQL tests and the production booking flow was
+  exercised once.
 - Screenshots live in `docs/screenshots/` (compressed JPEG); the Playwright
   scripts are kept as tooling evidence and can be recreated from this report.
+
+## 8. Cloud production deployment & smoke (2026-12-18)
+
+| Item | Result |
+|---|---|
+| Repository | `https://github.com/csrl03/Ladys-Spa` pushed (`main`, initial commit `b689c63`; later docs/fix commits follow), concise technical description set on GitHub About + README. |
+| Supabase | Migration + seed executed in SQL Editor (both `Success. No rows returned`). REST verification: 7 services, 11 business-hour rows, `get_availability` returns 12 slots for semipermanente on a future weekday. Admin user `admin@ladysspa.com` created via Auth, email confirmed and profile role set to `admin` (SQL query returned `confirmed=true, role=admin`). |
+| Vercel | Project `ladys-spa` created from `csrl03/Ladys-Spa` (`main`, root `apps/web`, Vite/`vercel.json`, env vars for Production+Preview). First deployment: **Deployed to Production in 17 seconds**; live at **https://ladys-spa.vercel.app** (HTTP 200; client bundle contains Supabase URL and publishable key). |
+| Mode check live | `/admin` shows email/password form + Supabase Auth hint (no demo passcode); `/agenda` loads all 7 services from Supabase with no demo banner; `/recomendador` returns `Aurora Bloom 100%`, alternatives `Mariposa Lila`, `Blanc de Lune`. |
+| Cloud smoke flow (Playwright, live) | Admin logged in (`Hola, administradora.`, week 14–20 Dec, 0 rows initially). Client booked **Manicura Spa** on **Saturday 19 Dec 09:00** with a JPEG reference. Confirmation `#B38939`, pending, non-demo. New row appeared on the open admin page **without reload** via Realtime. Admin detail showed `Pendiente`, 1 reference loaded from an `https://` **signed URL**, and the notes. Confirm → `Confirmada`. Client `/mis-citas?phone=3009990001` showed 1 card with cancel button (lookup intentionally hides references). Cancel → notice + `Cancelada`. Admin modal and row updated to `Cancelada` live; KPIs returned to 0. **0 console/page errors.** |
+| Cleanup | Test appointment row deleted via SQL; uploaded reference object removed via Storage API as admin; SQL count `test_rows_left = 0`. |
+| Confirmation preview fix | Cloud RPC returns only storage paths, so the confirmation screen now reuses the client-side local preview (`ref.url ?? references[index]?.url`); pushed to `main` and redeployed by Vercel. |
+
+Evidence: `docs/evidence/cloud-smoke.txt`.

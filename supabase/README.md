@@ -13,6 +13,21 @@ auth-based admin access and realtime invalidation.
 | `tests/00_local_stubs.sql` | **Local verification only** — stubs for Supabase roles/auth/storage/publication. Never run on a real project. |
 | `tests/verify_local.py` | Optional automated SQL verification against a local PostgreSQL (83 checks). |
 
+## Current cloud state (2026-12-18)
+
+- Project ref `fomwqnaoegjspigbqxys` (`https://fomwqnaoegjspigbqxys.supabase.co`).
+- `migrations/20261217000100_init.sql` and `seed.sql` applied through the SQL
+  Editor (`Success. No rows returned`). REST check: 7 services, 11 business-hour
+  rows, `get_availability` for `semipermanente` returns 12 slots on a future
+  weekday.
+- Admin account `admin@ladysspa.com` created, email confirmed and promoted to
+  `profiles.role='admin'` (password delivered separately; change it after first
+  login).
+- Private bucket `appointment-references` in use by production; realtime
+  publication and RLS were exercised by the live smoke test (booking +
+  reference upload, admin signed URL, confirm, cancel). Test row and object
+  removed after the check — see `docs/evidence/cloud-smoke.txt`.
+
 ## Apply to a new Supabase project
 
 1. Create the project at https://supabase.com/dashboard (save the database

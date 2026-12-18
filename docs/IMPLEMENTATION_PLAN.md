@@ -36,6 +36,7 @@ specialist (subagent, mobile) + reviewer pass by orchestrator (QA of both).
 | T-13 | Unit tests (recommendation, schedule) + SQL verification + builds (`npm run build`, `flutter analyze`, APK if toolchain allows) | Orchestrator | P0 | T-04..T-12 | 3 | DONE |
 | T-14 | Visual QA with real browser screenshots (desktop + mobile), fix issues | Orchestrator | P0 | T-06..T-10 | 3 | DONE |
 | T-15 | Deployment runbook, README, credits, QA report, status | Orchestrator | P1 | all | 2 | DONE |
+| T-16 | Cloud go-live: push GitHub repo, apply Supabase migration/seed, provision admin, import + deploy web on Vercel, live cloud smoke test, cleanup | Orchestrator | P0 | T-04, T-11, T-15 | 4 | DONE |
 
 ## Waves
 
@@ -48,17 +49,19 @@ specialist (subagent, mobile) + reviewer pass by orchestrator (QA of both).
 
 Computed with the orchestrator progress calculator from the table above:
 
-- **Weighted progress: 100.0 % — 50 / 50 weight, 15 / 15 tasks DONE.**
+- **Weighted progress: 100.0 % — 54 / 54 weight, 16 / 16 tasks DONE.**
 - Evidence: `docs/QA_REPORT.md`, `docs/evidence/` and `docs/screenshots/`.
 - Acceptance review performed by the orchestrator: SQL re-run locally
   (83/83), Vitest (24/24), production build, Playwright desktop/mobile flows,
-  Lighthouse 100/100/100, and independent re-run of `flutter analyze` (0
-  issues), `flutter test` (55/55) and APK inspection (`aapt dump badging`).
-- Open deployment items are environmental, not unfinished scope: Supabase
-  Cloud + Vercel provisioning and a live-device/cloud smoke test require
-  account credentials and an Android device/emulator (see
-  `docs/DEPLOYMENT.md` and `docs/STATUS.md`).
+  Lighthouse 100/100/100, independent re-run of `flutter analyze` (0 issues),
+  `flutter test` (55/55), APK inspection (`aapt dump badging`), plus the
+  2026-12-18 cloud go-live (GitHub push, Supabase migration + seed, Vercel
+  production deploy and live cloud smoke test — `docs/evidence/cloud-smoke.txt`).
+- Remaining items are owner/device actions, not unfinished build scope:
+  change the temporary admin credentials, build a cloud-configured APK and test
+  on a physical Android device, replace contact/price/legal placeholders, and
+  add edge rate limiting/cleanup before promotion (see `docs/STATUS.md` and
+  `docs/DEPLOYMENT.md`).
 
-Cloud deployment (Vercel + Supabase Cloud) is intentionally left as an
-account-owner step because credentials/accounts are not available in the
-environment. Everything is prepared for it and the local demo is fully runnable.
+Cloud deployment was executed on 2026-12-18 (GitHub + Supabase + Vercel); see
+`docs/evidence/cloud-smoke.txt` and `docs/QA_REPORT.md` §8.

@@ -6,6 +6,10 @@ talks to the same backend contract, either **offline in demo mode** (default)
 or against **Supabase** in cloud mode.
 
 - Flutter 3.29.3 / Dart 3.7.2, Android only (`android/`).
+- Cloud backend is live since 2026-12-18 (Supabase project
+  `fomwqnaoegjspigbqxys`, same one used by https://ladys-spa.vercel.app). The
+  committed debug APK is a **demo-mode** build; rebuild with the `--dart-define`
+  flags in "Backend modes → Supabase mode" to use the shared cloud backend.
 - Packages added on top of Flutter: `supabase_flutter`, `shared_preferences`,
   `image_picker`, `flutter_launcher_icons` (dev), plus the SDK's
   `flutter_localizations` so Material widgets (date picker, etc.) render in Spanish.

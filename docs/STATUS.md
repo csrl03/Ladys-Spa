@@ -1,79 +1,80 @@
 # Status Report — Lady's Spa
 
-**As of:** 2026-12-17 · **Mode:** Adaptive (multi-role waves; orchestrator +
-Flutter specialist) · **Planned progress:** **100.0 %** (50/50 weight, 15/15
-tasks DONE — see `docs/IMPLEMENTATION_PLAN.md`).
+**As of:** 2026-12-18 · **Mode:** Adaptive (multi-role waves; orchestrator +
+Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 
-## 1. What is ready
+## 1. Live / delivered
 
 | Deliverable | State | Where |
 |---|---|---|
-| Landing page (hero, services, differentiators, Style Finder promo, 12-look gallery, testimonials, contact) | Done, desktop + mobile QA | `apps/web` |
-| Style Finder quiz (7 questions, interactive halftone canvas, ripples, palette shifts, analysis animation, top-3 results, shareable `?a=` link) | Done, web + Flutter | `apps/web`, `apps/mobile` |
-| Smart agenda (3-step booking, month availability, slot states, reference uploads up to 3 × 5 MB, consent, confirmation) | Done, web + Flutter | same |
-| “Mis citas” lookup + cancel (>2 h) | Done, web + Flutter | same |
-| Admin (login, KPIs, week board, detail with references, statuses, block/unblock) | Done, web + Flutter | same |
-| Shared backend | Supabase migration + seed + RLS + RPCs + Storage + Realtime, verified locally 83/83 | `supabase/` |
-| Demo mode (no credentials) | Web (localStorage + BroadcastChannel) and Flutter (SharedPreferences) with matching seed data | both apps |
-| Android build | `flutter analyze` 0 issues, `flutter test` 55/55, debug APK built (99.0 MB) | `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` |
-| Documentation | Brief, requirements, architecture, API contract, design system, engine spec, ADRs, plan, test plan, QA report, deployment runbook, credits, READMEs | `docs/`, `supabase/README.md`, `apps/mobile/README.md` |
+| Production website | **Live** (Vercel, auto-deploy from `main`) | https://ladys-spa.vercel.app |
+| Source repository | **Pushed** (public, `main`) | https://github.com/csrl03/Ladys-Spa |
+| Shared backend | **Provisioned** (migration + seed + RLS + RPCs + Storage + Realtime) | Supabase project `fomwqnaoegjspigbqxys` |
+| Admin account | **Created**, email confirmed, role `admin` | `admin@ladysspa.com` — password delivered separately; change it after first login |
+| Web app (landing, Style Finder, agenda, Mis citas, admin) | Done; demo + cloud modes verified; responsive desktop/mobile QA | `apps/web` |
+| Android app (Flutter) | Done; `flutter analyze` 0 issues, 55/55 tests; debug APK built (99 MB, **demo-mode build**) | `apps/mobile` + `docs/evidence/flutter-apk.txt` |
+| Local demo mode | Works without credentials | `cd apps/web && npm run dev` |
+| Documentation | Brief, requirements, architecture, API contract, design system, engine spec, ADRs, plan, QA, deployment runbook, status, credits | `docs/`, `supabase/README.md`, `apps/mobile/README.md` |
 
 ## 2. Verification evidence
 
 - Web unit tests: **24/24** (`docs/evidence/web-unit-tests.txt`).
-- SQL verification: **83/83** (`docs/evidence/sql-verification.txt`).
-- Web build: passes, route-split, no >500 kB chunk warning (`docs/evidence/web-build.txt`).
-- Playwright E2E (desktop 1440×900, mobile 390×844): all tested flows pass,
-  0 console/page errors, 0 horizontal overflow, 22/22 images loaded.
+- SQL verification on local PostgreSQL: **83/83** (`docs/evidence/sql-verification.txt`).
+- Web build: passes, route-split, no chunk warning (`docs/evidence/web-build.txt`).
+- Playwright E2E (local demo; desktop 1440×900 + mobile 390×844): all tested
+  flows pass, 0 console errors, 0 horizontal overflow, 22/22 images loaded.
 - Lighthouse: landing **100/100/100**, Style Finder result **100/100/100**
   (`docs/evidence/lighthouse-*.json`).
 - Flutter: `flutter analyze` 0 issues, `flutter test` 55/55, APK inspected
-  (`package co.ladysspa.ladysspa_app`, version 1.0.0, minSdk 21, target 35,
-  label `Lady's Spa`, INTERNET permission) — `docs/evidence/flutter-*.txt`.
+  (`docs/evidence/flutter-*.txt`).
+- **Cloud production smoke on https://ladys-spa.vercel.app:** admin login,
+  client booking + image upload, realtime admin update without reload, signed
+  reference URL load, confirm, phone lookup, cancel + realtime update → **all
+  passed, 0 errors** (`docs/evidence/cloud-smoke.txt`). Test data cleaned up.
 - Curated screenshots: `docs/screenshots/`.
 
-## 3. Not yet done (owner / environment actions)
+## 3. Configuration now in place
 
-| Item | Why pending | Owner action |
-|---|---|---|
-| Supabase Cloud project + apply migration/seed + admin user | No account credentials in environment | Follow `docs/DEPLOYMENT.md` §2; run 10-minute smoke test §3 |
-| Vercel production deploy + domain | No Vercel account/token; CLI not installed | Import `apps/web` in Vercel, set 3 env vars, deploy (`vercel.json` ready) |
-| Live Android device/emulator run | No Android device/emulator connected | Install `app-debug.apk` or `flutter run` on a device; walk through Home → Style Finder → Agenda → Mis citas → Admin |
-| Live Supabase mode from Android | Depends on cloud project | Build with `--dart-define=DATA_MODE=supabase …`; verify bookings appear in the same admin agenda |
-| Release signing + Play Store | Needs keystore, Play Console account, privacy policy URL | Generate upload keystore, configure signing, build `appbundle` |
-| Real business data & legal copy | Not provided in the brief | Replace placeholders: WhatsApp, address/city, Instagram, email, final prices/hours, real testimonials (or remove), privacy/consent text |
-| Rate limiting / orphan-file cleanup / monitoring | Basic scope; platform limits exist | Add edge rate limit or Turnstile for booking/lookup; schedule cleanup of orphan `references/` objects; add Sentry/uptime checks if public |
+| Service | Configuration |
+|---|---|
+| Supabase | Project ref `fomwqnaoegjspigbqxys`; publishable key `sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu`. Migration + seed applied via SQL Editor. Bucket `appointment-references` private, 5 MB, JPEG/PNG/WebP. Realtime on `calendar_occupancy` + `schedule_blocks`. |
+| Vercel | Project `ladys-spa`, root `apps/web`, preset from `vercel.json` (Vite), env vars `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key) set for Production + Preview. First build/deploy ready in 17 s. |
+| GitHub | `csrl03/Ladys-Spa`, branch `main`, Vercel GitHub app access granted, concise technical repo description + README. |
+| Android | Debug APK is **demo mode**; build cloud variant with `--dart-define=DATA_MODE=supabase --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…`. |
 
-## 4. Known limitations / notes
+## 4. Pending owner actions
 
-- **Demo mode is local per client:** web stores data in the browser
-  (`ladysspa_demo_v1`) and Flutter in SharedPreferences
-  (`ladysspa_demo_flutter_v1`). They share seed logic, not live data. Shared
-  data and cross-device real-time happen in **Supabase mode**.
-- **Cloud mode is implemented but not exercised against a live project** (no
-  credentials). Its SQL contract was verified locally; both clients' Supabase
-  adapters compile/analyze cleanly and mirror the same RPC names/params.
-- **Rate limiting** relies on Supabase/Vercel built-in limits; no custom
+| Item | Why / action |
+|---|---|
+| Admin identity | Temporary admin is `admin@ladysspa.com` with a generated password sent in chat. Change the password and, if desired, the email to the owner's real inbox in **Supabase → Authentication → Users**. |
+| Cloud Android APK | Built APK defaults to demo mode. Build the cloud variant (see `docs/DEPLOYMENT.md` §4) and install on a physical device. No emulator/device was connected here, so interactive device QA is still pending. |
+| Real business data | Replace WhatsApp `+57 300 123 4567`, `hola@ladysspa.co`, `@ladysspa`, “Dirección por confirmar · Colombia”, final prices/hours, testimonials, legal/privacy text (`apps/web/src/lib/site.ts`, `apps/mobile/lib/data/site.dart`, `supabase/seed.sql` if prices change). |
+| Android release signing | Generate upload keystore, add signing config, build `appbundle`, Play Console listing (APK currently debug-signed). |
+| Hardening before promotion | Edge rate limiting/Turnstile on booking/lookup, orphan `references/` cleanup job, optional monitoring/Sentry, custom domain if wanted (`ladys-spa.vercel.app` is live). |
+
+## 5. Known limitations / notes
+
+- **Demo mode is local per client:** web uses `localStorage` (`ladysspa_demo_v1`)
+  and Flutter uses SharedPreferences (`ladysspa_demo_flutter_v1`). They share
+  seed logic, not live data. Production web is connected to Supabase; the APK
+  needs the cloud build flags for shared data.
+- **Style Finder is deterministic** (weighted 100-point scoring over 12 designs,
+  exhaustive 8,640-answer check), wrapped in the animated “AI-like” experience.
+- **Rate limiting** relies on Supabase/Vercel platform limits; no custom
   per-phone/IP throttle is implemented in-app yet.
-- **Images:** the 12 design cards are original illustrated SVG→PNG assets (not
-  photo-real); photography is CC0/CC-BY (`CREDITS.md`). Swap in real salon photos
-  later without code changes beyond asset paths.
-- **Android APK is a debug build** (99 MB; includes debug runtime + 3 ABIs). A
-  release APK/AAB will be much smaller. The build needed Gradle/Android caches
-  moved to `E:` because `C:` was full, and pins NDK `27.1.12297006`.
-- **Style Finder is deterministic**, not an external AI model: explainable
-  weighted scoring (100 points) over 12 designs, wrapped in the animated
-  “AI-like” presentation. Can be swapped for a model later behind the same
-  contract.
-- **Contact placeholders:** `+57 300 123 4567`, `hola@ladysspa.co`,
-  `@ladysspa`, “Dirección por confirmar · Colombia” — must be replaced before
-  launch.
+- **Images:** 12 design cards are original in-repo SVG→PNG illustrations;
+  photography is CC0/CC-BY (`CREDITS.md`).
+- **Vercel/GitHub setup notes:** linking the Vercel login connection to GitHub
+  and accepting Vercel GitHub App's requested permissions update was required;
+  repo + project are linked now, so pushes to `main` trigger automatic deploys.
+- **Android build notes:** debug APK was built after redirecting Gradle/Android
+  user homes off the full `C:` drive and pinning NDK `27.1.12297006`.
 
-## 5. Recommended next steps
+## 6. Recommended next steps
 
-1. Provision Supabase + Vercel and run the smoke checklist (`docs/DEPLOYMENT.md`).
-2. Install the APK on a physical Android phone; verify image picker, uploads and
-   real-time against the cloud project.
-3. Replace placeholder business info and test with the spa owner.
-4. Add edge rate limiting + orphan storage cleanup before any public campaign.
-5. Prepare release signing and store listing if publishing to Google Play.
+1. Change the temporary admin credentials to the owner's real inbox/password.
+2. Build and install the cloud-mode APK on a phone; test one booking + image
+   picker flow and confirm in the admin panel.
+3. Replace placeholders and legal copy; decide on a custom domain (optional).
+4. Add edge rate limiting + orphan upload cleanup before public promotion.
+5. Prepare release signing / Play Store listing if publishing.

@@ -1,0 +1,70 @@
+Cloud deployment & smoke evidence — Lady's Spa (2026-12-18)
+============================================================
+
+GitHub
+  Repo: https://github.com/csrl03/Ladys-Spa (public, main)
+  Initial commit: b689c63 "feat: Lady's Spa web, Android app and Supabase backend"
+  Description: Plataforma Lady's Spa: web React + Vite y app Android Flutter con agenda inteligente
+  en tiempo real, Style Finder interactivo, panel admin y backend compartido en Supabase
+  (PostgreSQL, RLS, Storage, Realtime).
+
+Supabase
+  Project ref: fomwqnaoegjspigbqxys
+  URL: https://fomwqnaoegjspigbqxys.supabase.co
+  Applied via SQL Editor:
+    - supabase/migrations/20261217000100_init.sql -> "Success. No rows returned"
+    - supabase/seed.sql -> "Success. No rows returned"
+  REST/RPC verification with publishable key:
+    - services: 7 rows (manicura-spa, semipermanente, acrilicas, pedicura-spa, pedicura-semi,
+      combo-manos-pies, cejas)
+    - business_hours: 11 rows
+    - rpc/get_availability(semipermanente, +7d): 12 slots, 12 available
+  Admin account:
+    - email: admin@ladysspa.com (email_confirmed_at set; SQL check confirmed=true, role=admin)
+    - password: 20 chars, delivered to the owner in chat only (not committed)
+    - Auth password grant verified; profile role returned [{"role":"admin"}]
+
+Vercel
+  Team: csrl03s-projects
+  Project: ladys-spa
+  Imported from GitHub: csrl03/Ladys-Spa, branch main, root directory apps/web
+  Framework/preset: Vite via vercel.json; build `npm run build`; output `dist`
+  Env vars (Production and Preview):
+    VITE_DATA_MODE=supabase
+    VITE_SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co
+    VITE_SUPABASE_ANON_KEY=<publishable key>
+  First deployment: "You deployed a new project to csrl03's projects in 17 seconds."
+  Production URL: https://ladys-spa.vercel.app (HTTP 200, SPA routes /agenda and /recomendador return 200)
+  Bundle check: deployed JS contains the Supabase project URL and publishable key; no secret key.
+
+Live mode check (Playwright/Edge, production)
+  /admin: email + password form, Supabase Auth hint, demo passcode input absent.
+  /agenda: 7 services loaded from Supabase; no demo banner.
+  /recomendador deep link: "Tu look es Aurora Bloom." 100%, alternatives Mariposa Lila / Blanc de Lune.
+  0 console/page errors.
+
+Live cloud smoke (Playwright/Edge, production — full flow)
+  Admin login: "Hola, administradora.", week "14 dic – 20 dic de 2026", 0 rows / KPIs at 0.
+  Booking: Manicura Spa, Saturday 19 Dec 2026 09:00–09:45, 8 slots available on that Saturday.
+  Form: "Prueba QA Cloud", phone 300 999 0001, email qa-cloud@example.com, notes + 1 JPEG reference
+  uploaded (preview count 1, consent checked).
+  Confirmation: pending, code #B38939, non-demo note absent.
+  Admin realtime: new row "Prueba QA Cloud" appeared WITHOUT reload (seenWithoutReload=true).
+  Admin detail: name "Prueba QA Cloud", pill "Pendiente", 1 reference, signed URL loaded
+  (nativeWidth>0, refSrcKind=https-signed), notes shown.
+  Admin confirm: pill became "Confirmada".
+  Client /mis-citas?phone=3009990001: 1 card, pill "Confirmada", cancel button present.
+  Cancel: notice "Tu cita #B38939 fue cancelada. El horario quedó libre nuevamente.", pill "Cancelada".
+  Admin without reload: modal pill "Cancelada", row pill "Cancelada", KPIs back to 0 / $0 / 0%.
+  Console/page errors: none.
+
+Cleanup
+  Test appointment row deleted via SQL: test_rows_left = 0.
+  Uploaded reference object deleted via Storage API as admin: HTTP 200, deleted count 1.
+
+Notes
+  - Confirmation view before the follow-up fix showed icon placeholders for cloud refs in the
+    confirmation panel; the appointment and admin detail already carried the reference. Fixed by
+    reusing the local preview URL in the confirmation screen (pushed after the first deploy).
+  - The demo debug APK is built and verified; a cloud-configured APK must be built with
+    --dart-define=DATA_MODE=supabase / SUPABASE_URL / SUPABASE_ANON_KEY for a device run.

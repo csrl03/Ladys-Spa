@@ -513,11 +513,15 @@ export default function AgendaPage() {
                 <div className="confirm-refs">
                   <strong>Imágenes de referencia ({appointment.references.length})</strong>
                   <div>
-                    {appointment.references.map((ref) => (
-                      <span key={ref.id}>
-                        {ref.url ? <img src={ref.url} alt={ref.name} /> : <ImagePlus size={18} />}
-                      </span>
-                    ))}
+                    {appointment.references.map((ref, index) => {
+                      // Cloud mode returns only storage paths; reuse the local preview the client selected.
+                      const previewUrl = ref.url ?? references[index]?.url;
+                      return (
+                        <span key={ref.id}>
+                          {previewUrl ? <img src={previewUrl} alt={`Referencia: ${ref.name}`} /> : <ImagePlus size={18} />}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               )}

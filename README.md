@@ -2,6 +2,8 @@
 
 **Descripción de la plataforma:** web React + Vite (Vercel) y app Android Flutter con backend compartido en Supabase (PostgreSQL, RLS, Auth, Storage y Realtime). Incluye agenda inteligente con cupos en tiempo real, Style Finder interactivo con recomendaciones deterministas sobre 12 diseños, carga de imágenes de referencia, consulta/cancelación de citas y panel administrativo. Funciona en modo demo local sin credenciales o en modo nube mediante variables de entorno.
 
+**Estado actual:** desplegado en producción — web: https://ladys-spa.vercel.app · repositorio: https://github.com/csrl03/Ladys-Spa · backend Supabase: proyecto `fomwqnaoegjspigbqxys` (esquema, seed, RLS, Storage y Realtime aplicados y verificados).
+
 University project for **Lady's Spa**, a beauty studio specializing in manicure,
 pedicure and eyebrow design. The product combines a marketing website, a smart
 real-time booking agenda, an interactive nail-design recommender (**Style
@@ -75,6 +77,15 @@ another drive before building (see `apps/mobile/README.md`).
 
 ## Cloud mode (Supabase + Vercel)
 
+Production instance is live at https://ladys-spa.vercel.app (Vercel project
+`ladys-spa`, root directory `apps/web`, auto-deployed from `main`). The Supabase
+project `fomwqnaoegjspigbqxys` already has the schema, seed, RLS, Storage bucket
+and Realtime publication applied; the web project has the three client env vars
+configured. An initial admin login (`admin@ladysspa.com`) was provisioned and
+its password was handed to the owner separately; change it after first login.
+
+To reproduce from scratch:
+
 1. Create a Supabase project, run `supabase/migrations/20261217000100_init.sql`
    then `supabase/seed.sql` in the SQL Editor, and promote your admin user
    (`update public.profiles set role='admin' where id='<auth-user-id>';`).
@@ -139,10 +150,12 @@ LADYSPA/
 | Flutter static analysis | `cd apps/mobile && flutter analyze` | 0 issues |
 | Flutter unit + widget tests | `cd apps/mobile && flutter test` | 55 passed |
 | Android debug APK | `flutter build apk --debug` (with cache workaround on this machine) | `app-debug.apk` built, 99.0 MB, SHA-256 in `docs/evidence/flutter-apk.txt` |
+| Cloud production smoke (Vercel + Supabase) | Playwright on https://ladys-spa.vercel.app | admin login, booking + image upload, realtime admin, signed reference URL, confirm, lookup, cancel + realtime update — **passed**, 0 console errors; test data removed afterwards |
 
-Cloud deployment and a live Android-device / live Supabase smoke test were not
-executed here because Supabase/Vercel/Play accounts and an emulator were not
-available; every step is scripted/documented in `docs/DEPLOYMENT.md`.
+A live Android-device / live Supabase-from-APK smoke test was not run here
+because no emulator/device was connected; the web production instance and the
+SQL/RLS contract it shares with the app were verified end-to-end. Steps are in
+`docs/DEPLOYMENT.md`.
 
 ## Key assumptions
 
