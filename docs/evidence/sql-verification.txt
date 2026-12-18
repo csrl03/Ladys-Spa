@@ -1,0 +1,85 @@
+﻿PASS  seed: 7 services
+PASS  seed: 11 business-hour blocks (weekdays split + Saturday)
+PASS  seed: Sunday closed
+PASS  seed: idempotent re-run keeps 7 services
+PASS  seed: idempotent re-run keeps 11 blocks
+PASS  profile trigger creates a profile for each auth user
+PASS  anon can read active services
+PASS  anon cannot read appointments directly (permission denied)
+PASS  anon cannot insert appointments directly
+PASS  availability: 75-min service has 12 candidate slots on a weekday
+PASS  availability: all 12 slots available on an empty weekday
+PASS  availability: first slot 09:00-10:15
+PASS  availability: last morning candidate 11:30
+PASS  availability: afternoon block starts at 14:00
+PASS  availability: last slot 16:30-17:45 (fits before 18:00)
+PASS  availability: Sunday has no slots
+PASS  availability: Saturday 09:00-14:00 gives 8 slots
+PASS  availability: past date slots are labeled past
+PASS  availability: beyond 60 days slots are labeled horizon
+PASS  month availability returns a row per day with counts
+PASS  month availability: Tuesday shows 12 available slots
+PASS  schedule: week offers 45 working hours (8h weekdays + 5h Saturday)
+PASS  booking validation rejects short name
+PASS  booking validation rejects bad phone
+PASS  booking validation rejects bad email
+PASS  booking validation rejects past date
+PASS  booking validation rejects beyond horizon
+PASS  booking validation rejects closed hour 13:30
+PASS  booking validation rejects off-grid minute 10:15
+PASS  booking validation rejects too early in the morning
+PASS  booking validation rejects 4 references
+PASS  booking validation rejects bad reference path
+PASS  booking validation rejects a service that does not fit inside the block (combo 11:00-13:30)
+PASS  booking: anon creates pending appointment 10:00-11:15
+PASS  booking: guest user_id is null and service info is returned
+PASS  booking: reference metadata stored
+PASS  availability: existing booking blocks 09:00-11:00, leaves 11:30 free
+PASS  concurrency: overlapping booking raises P0001 with Spanish conflict message
+PASS  concurrency: rejected booking left no row behind
+PASS  booking: adjacent slot 11:30-12:45 is accepted (half-open intervals)
+PASS  occupancy table has no PII columns
+PASS  occupancy: 2 active rows visible to anon
+PASS  booking: authenticated customer booking stores user_id
+PASS  RLS: customer sees only their own appointment
+PASS  RLS: another customer sees zero appointments
+PASS  RLS: customers cannot read appointment references
+PASS  RLS: non-admin update on services is ignored
+PASS  profiles: customer cannot escalate role to admin
+PASS  RLS: customer cannot insert services
+PASS  is_admin(): true for admin profile
+PASS  is_admin(): false for customer
+PASS  RLS: admin reads all 3 appointments
+PASS  RLS: admin sees guest booking (null email)
+PASS  admin: can confirm an appointment
+PASS  occupancy: cancelling an appointment frees the slot row
+PASS  availability: cancelled slot becomes available again
+PASS  admin: can create a schedule block
+PASS  availability: block marks overlapping slots blocked
+PASS  booking: blocked slot is rejected with P0001
+PASS  RLS: customer cannot delete blocks
+PASS  admin: can delete a schedule block
+PASS  lookup: normalizes phone, returns only matching appointments, cancelled cannot be cancelled again
+PASS  lookup: never exposes reference storage paths
+PASS  lookup: upcoming pending/confirmed appointment is cancellable (>2h before)
+PASS  lookup: unknown phone returns empty array
+PASS  cancel: wrong phone is rejected
+PASS  cancel: matching phone cancels appointment
+PASS  cancel: already cancelled appointment cannot be cancelled again
+PASS  quiz: anon can save a quiz submission via RPC
+PASS  quiz: non-object answers rejected
+PASS  RLS: customers cannot read quiz submissions
+PASS  RLS: admin can read quiz submissions
+PASS  storage: anon can upload under references/
+PASS  storage: anon upload outside references/ is blocked
+PASS  storage: anon cannot list reference objects
+PASS  storage: customer cannot list reference objects
+PASS  storage: admin can list reference objects
+PASS  storage: bucket is private, 5 MB limit, JPEG/PNG/WebP only
+PASS  booking: Saturday 16:00 rejected (spa closes at 14:00)
+PASS  availability: combo has no Saturday slots starting 16:00
+PASS  realtime: calendar_occupancy and schedule_blocks are published
+PASS  constraint: exclusion constraint rejects a raw overlapping insert (23P01)
+PASS  constraint: partial exclusion constraint allows non-active overlapping rows
+
+RESULT: 83 passed, 0 failed

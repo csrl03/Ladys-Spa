@@ -1,0 +1,57 @@
+﻿00:00 +0: loading D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart
+00:00 +0: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed lists the 7 services in sort order with web-identical data
+00:00 +1: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed seeds the same relative-day demo appointments as the web
+00:00 +2: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine has a consistent library of 12 designs with bundled assets
+00:00 +3: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine has a consistent library of 12 designs with bundled assets
+00:00 +4: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed re-seeds when stored demo data is older than 14 days
+00:00 +5: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine documented vector: hands, bride, long, almond, aurora, chrome, maximal ΓåÆ aurora-bloom (100)
+00:00 +6: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed keeps valid stored state (persists across backend instances)
+00:00 +7: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed keeps valid stored state (persists across backend instances)
+00:00 +8: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed keeps valid stored state (persists across backend instances)
+00:00 +9: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend catalog & seed keeps valid stored state (persists across backend instances)
+00:00 +10: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine documented vector: both, date, medium, coffin, berry, chrome, delicate ΓåÆ berry-chrome (100)
+00:00 +11: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend booking rules generates weekday and Saturday availability matching schedule rules
+00:00 +12: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend booking rules generates weekday and Saturday availability matching schedule rules
+00:00 +13: D:/UDC 2026-2/LADYSPA/apps/mobile/test/demo_backend_test.dart: DemoBackend booking rules generates weekday and Saturday availability matching schedule rules
+00:00 +14: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +15: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +16: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +17: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +18: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +19: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +20: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +21: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +22: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +23: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +24: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +25: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +26: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +27: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +28: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +29: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +30: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +31: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +32: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +33: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +34: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +35: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +36: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +37: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +38: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +39: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +40: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:00 +41: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:01 +42: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:01 +43: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:01 +44: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:01 +45: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine orders by descending score with library order as tie-breaker
+00:01 +46: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine keeps dominant preferences aligned with the selected type
+00:01 +47: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine explains reasons in the documented priority and caps at 4
+00:01 +48: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine suggests combo for both and the design service otherwise
+00:01 +49: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine match labels and answer code round-trip
+00:01 +50: D:/UDC 2026-2/LADYSPA/apps/mobile/test/recommendation_test.dart: Style Finder recommendation engine combo answers reach every library design as top-1 for some input
+00:02 +51: D:/UDC 2026-2/LADYSPA/apps/mobile/test/widget_test.dart: Home renders brand headline, bottom tabs and backend services
+00:04 +52: D:/UDC 2026-2/LADYSPA/apps/mobile/test/widget_test.dart: Style Finder runs all 7 questions and hands the look to Agenda
+00:07 +53: D:/UDC 2026-2/LADYSPA/apps/mobile/test/widget_test.dart: Mis citas demo lookup finds seeded appointments
+00:08 +54: D:/UDC 2026-2/LADYSPA/apps/mobile/test/widget_test.dart: Home lock opens Admin, demo passcode signs in to the dashboard
+00:09 +55: All tests passed!

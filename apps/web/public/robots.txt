@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# Lady's Spa — Nail Atelier & Beauty Spa

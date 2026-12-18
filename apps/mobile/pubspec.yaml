@@ -1,0 +1,49 @@
+name: ladysspa_app
+description: "Lady's Spa — app Android (Flutter): Inicio, Style Finder, Agenda y Mis citas."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  supabase_flutter: ^2.8.0
+  shared_preferences: ^2.3.2
+  image_picker: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/images/app-icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#FFFAF8"
+  adaptive_icon_foreground: "assets/images/app-icon.png"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/designs/
+    - assets/images/
+
+  fonts:
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Regular.ttf
+        - asset: assets/fonts/CormorantGaramond-Italic.ttf
+          style: italic
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf

@@ -1,0 +1,30 @@
+Flutter Android debug APK — verification evidence (2026-12-17)
+=============================================================
+
+File:    apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+Size:    103,853,668 bytes (99.0 MB)
+SHA-256: F8A6F1A28F9FF415048025FFE8ED705489B04DF35CF2443448D808FD161E705D
+
+aapt dump badging (Android SDK build-tools 35.0.0):
+  package: name='co.ladysspa.ladysspa_app' versionCode='1' versionName='1.0.0' compileSdkVersion='35'
+  sdkVersion:'21'
+  targetSdkVersion:'35'
+  uses-permission: name='android.permission.INTERNET'
+  application-label:'Lady's Spa'
+
+Build notes (from the Flutter specialist session):
+  - First attempt failed because drive C: had 0 bytes free and Gradle could not write its cache.
+  - Second attempt failed because Flutter's default NDK 26.3.11579264 was incomplete, making AGP
+    try to reinstall it onto the full C: drive.
+  - android/app/build.gradle.kts now pins ndkVersion = "27.1.12297006" (already installed).
+  - Successful build command:
+      $env:GRADLE_USER_HOME='E:\gradle_home_ladysspa'
+      $env:ANDROID_USER_HOME='E:\android_user_home_ladysspa'
+      flutter build apk --debug
+  - On a machine with free space on C: and a healthy Android SDK, plain `flutter build apk --debug`
+    (or --release with --dart-define values) should work; ndkVersion can be reverted to
+    flutter.ndkVersion if the default NDK is fully installed.
+
+Not verified: live Android device/emulator interactive run (none connected) and live Supabase cloud
+mode (no credentials). The widget-test harness exercises Home, full Style Finder flow -> Agenda
+hand-off, Mis citas lookup and Admin sign-in; `flutter analyze` and `flutter test` pass.

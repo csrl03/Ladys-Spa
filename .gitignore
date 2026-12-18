@@ -1,0 +1,37 @@
+# Node / web
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+
+# Flutter / Android
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/.packages
+apps/mobile/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/app/debug/
+apps/mobile/android/app/profile/
+apps/mobile/android/app/release/
+apps/mobile/android/key.properties
+apps/mobile/android/app/*.jks
+apps/mobile/android/app/*.keystore
+apps/mobile/ios/Pods/
+apps/mobile/.idea/
+apps/mobile/*.iml
+
+# Supabase local / misc
+supabase/.temp/
+supabase/.branches/
+.DS_Store
+Thumbs.db
+
+# QA output
+qa-artifacts/
+*.log

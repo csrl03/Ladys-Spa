@@ -1,0 +1,106 @@
+# Supabase — Lady's Spa backend
+
+Everything the web app and the Android app need lives in one Supabase project:
+PostgreSQL schema, RLS, booking/availability RPCs, a private storage bucket,
+auth-based admin access and realtime invalidation.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `migrations/20261217000100_init.sql` | Full schema, enums, triggers, RPCs, RLS, grants, storage bucket/policies, realtime publication. |
+| `seed.sql` | 7 services and the business hours (Mon–Fri 8h split + Sat 5h, Sun closed). Idempotent. |
+| `tests/00_local_stubs.sql` | **Local verification only** — stubs for Supabase roles/auth/storage/publication. Never run on a real project. |
+| `tests/verify_local.py` | Optional automated SQL verification against a local PostgreSQL (83 checks). |
+
+## Apply to a new Supabase project
+
+1. Create the project at https://supabase.com/dashboard (save the database
+   password). Wait until it is healthy.
+2. Open **SQL Editor** and run, in order:
+   1. `migrations/20261217000100_init.sql`
+   2. `seed.sql`
+   Both are safe to re-run (idempotent guards). If you prefer the CLI:
+   `supabase link --project-ref <ref>` then `supabase db push` (seed with
+   `psql "$DATABASE_URL" -f supabase/seed.sql` or paste it in the SQL Editor).
+3. Create the administrator:
+   - **Authentication → Users → Add user** with email + password (enable
+     “Auto Confirm User”).
+   - Copy the user UUID and run:
+     ```sql
+     update public.profiles
+     set role = 'admin', full_name = 'Administradora Lady''s Spa'
+     where id = '<USER_UUID>';
+     ```
+   - Optionally insert the profile explicitly if the trigger did not run.
+4. Verify the essentials in SQL Editor:
+   ```sql
+   -- 11 rows expected
+   select * from public.business_hours order by weekday, start_time;
+   -- Bucket should be private with 5 MB / jpeg,png,webp limits
+   select id, public, file_size_limit, allowed_mime_types
+   from storage.buckets where id = 'appointment-references';
+   -- RPC works for a future weekday
+   select * from public.get_availability(
+     (now() at time zone 'America/Bogota')::date + 7,
+     (select id from public.services where slug = 'semipermanente')
+   );
+   ```
+5. Confirm realtime: **Database → Publications → `supabase_realtime`** should
+   include `calendar_occupancy` and `schedule_blocks`. The migration adds them
+   inside a safe `DO` block.
+6. Configure the clients with the project URL and **anon** key
+   (`Project Settings → API`). Never expose the `service_role` key.
+
+## Security model (implemented and locally verified)
+
+- RLS enabled on all eight tables. `anon` reads catalog, hours, blocks and the
+  PII-free `calendar_occupancy`; no direct writes to appointments.
+- Booking only through `create_appointment`: validates service, date range
+  (today … +60 days), 1h lead time, 30-min alignment, business hours, name,
+  phone, email, notes, reference paths; serializes per date with
+  `pg_advisory_xact_lock`; re-checks overlaps; inserts appointment + references
+  atomically. The GiST exclusion constraint `appointments_no_overlap`
+  (partial on `pending`/`confirmed`) is the final guarantee.
+- `lookup_appointments` / `cancel_appointment` work with the normalized phone;
+  cancellation requires ≥ 2h notice; lookup never returns storage paths.
+- Admin privileges come from `profiles.role = 'admin'` and `public.is_admin()`;
+  role changes from the API are blocked by a trigger.
+- Storage: bucket `appointment-references` is private; uploads limited to
+  `references/%`, 5 MB, JPEG/PNG/WebP; reads/deletes only for admins.
+- `quiz_submissions` insert only through `save_quiz_submission`, readable only
+  by admins.
+
+### Operational notes
+
+- **Orphan uploads:** clients upload references before calling the booking RPC.
+  If the RPC fails, unlinked objects remain under `references/`. Add a scheduled
+  cleanup (e.g. `pg_cron` or Edge Function) removing objects older than 24h with
+  no row in `appointment_references`.
+- **Rate limiting:** Supabase Auth/PostgREST built-in limits apply. For a public
+  launch add edge rate limiting (Cloudflare/Vercel) or turnstile on the booking
+  endpoint; `lookup_appointments` relies on the phone being the secret.
+- **Backups:** enable Point-in-Time Recovery if available on the plan; take a
+  manual backup before schema changes.
+- **Free tier:** projects pause after a week of inactivity; open the dashboard
+  or hit an endpoint before a demo.
+- **Migrations:** append new timestamped files; do not edit an applied migration
+  that already ran on a shared project.
+
+## Local verification (optional)
+
+We ran the migration against a throwaway local PostgreSQL 18 cluster that
+mimics Supabase's roles/auth/storage/publication:
+
+```powershell
+# one-time throwaway cluster (example port 55432)
+& "C:\Program Files\PostgreSQL\18\bin\initdb.exe" -D "$env:TEMP\pgdata_ladys" -U postgres --auth=trust
+& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" -D "$env:TEMP\pgdata_ladys" -o "-p 55432" start
+python supabase/tests/verify_local.py --port 55432
+```
+
+Last run: **83 checks passed, 0 failed** (covers seed, availability, 10+
+validation rejects, booking, double-booking, occupancy, RLS for anon/customer/
+admin, role-escalation block, blocks, lookup, cancel, quiz submissions, storage
+policies and realtime publication). The script runs inside a transaction and
+rolls back, so it leaves no data behind.

@@ -1,0 +1,37 @@
+﻿
+> ladysspa-web@1.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v2.1.9 D:/UDC 2026-2/LADYSPA/apps/web
+
+ Γ£ô src/lib/schedule.test.ts > bogotaNow > returns the date/time in America/Bogota (UTC-5)
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > returns no slots on Sundays
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > generates 30-min slots in both weekday blocks that fit the service
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > uses the Saturday 09:00-14:00 schedule
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > does not offer slots inside the 1-hour lead time for today
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > marks every slot as past for earlier dates
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > marks slots beyond the 60-day horizon
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > marks slots overlapping active appointments as booked (half-open intervals)
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > ignores cancelled, completed and no-show appointments
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > marks slots overlapping schedule blocks as blocked
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > reflects the documented combo example: a 150-min service can be fully occupied by a few bookings
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > builds month summaries consistent with daily availability
+ Γ£ô src/lib/schedule.test.ts > business-hours availability > exposes week and month navigation helpers
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > has a consistent library of 12 designs
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'bridal aurora bloom'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'clean nude feet'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'tropical candy'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'secret garden feet'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'berry date both'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > returns the documented top look: 'daily tortoise'
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > sorts results by descending score with library order as tie-breaker
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > covers every possible answer combination with valid output 2584ms
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > keeps dominant preferences aligned with the selected type
+ Γ£ô src/lib/recommendation.test.ts > Style Finder recommendation engine > suggests the right service slug for booking
+
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+   Start at  03:32:52
+   Duration  3.78s (transform 185ms, setup 0ms, collect 306ms, tests 2.63s, environment 1ms, prepare 566ms)
+

@@ -1,0 +1,64 @@
+# Implementation Plan — Lady's Spa
+
+Lifecycle: `READY → IN_PROGRESS → READY_FOR_REVIEW → DONE | REJECTED`.
+Weights: 1 trivial … 5 large. Progress = done weight / total weight.
+
+## Complexity assessment
+
+| Dimension | Score (0–2) | Rationale |
+|---|---|---|
+| Scope | 2 | Two clients + backend + admin + docs. |
+| Specialization | 2 | Visual design, canvas animation, React, Flutter, SQL/RLS. |
+| Uncertainty | 1 | Stack and requirements are explicit; cloud credentials absent. |
+| Dependencies | 1 | Local tools present; cloud deploy needs user accounts. |
+| Risk / validation | 2 | Double-booking integrity, PII, uploads, cross-platform parity. |
+| **Total** | **8 / 10** | **Mode: multi-role waves, max 2 concurrent executors.** |
+
+Team: Orchestrator/lead (web, backend, design, integration) + Flutter
+specialist (subagent, mobile) + reviewer pass by orchestrator (QA of both).
+
+## Tasks
+
+| ID | Task | Owner | Priority | Depends on | Weight | Status |
+|---|---|---|---|---|---|---|
+| T-01 | Baseline docs: brief, requirements, architecture, API contract, design system, recommendation spec, ADRs | Orchestrator | P0 | — | 2 | DONE |
+| T-02 | Process brand assets: circular logo, favicons, photography selection, credits | Orchestrator | P0 | — | 1 | DONE |
+| T-03 | Generate 12 design illustration cards (SVG → PNG) + app icon | Orchestrator | P0 | T-02 | 2 | DONE |
+| T-04 | Supabase migration, seed, RLS, RPCs, storage policies | Orchestrator | P0 | T-01 | 4 | DONE |
+| T-05 | Web core: Vite scaffold, tokens/global CSS, types, seed, schedule, recommendation, backend interface + demo backend | Orchestrator | P0 | T-01 | 4 | DONE |
+| T-06 | Web landing page (hero, services, quiz banner, gallery, contact) | Orchestrator | P0 | T-02, T-03, T-05 | 4 | DONE |
+| T-07 | Web Style Finder page + canvas background + results | Orchestrator | P0 | T-03, T-05 | 5 | DONE |
+| T-08 | Web agenda booking flow + reference uploads + confirmation | Orchestrator | P0 | T-05 | 5 | DONE |
+| T-09 | Web "Mis citas" lookup/cancel | Orchestrator | P1 | T-05 | 2 | DONE |
+| T-10 | Web admin login + week board + detail sheet + blocks | Orchestrator | P0 | T-05 | 5 | DONE |
+| T-11 | Supabase backend adapter + realtime + storage | Orchestrator | P0 | T-04, T-05 | 3 | DONE |
+| T-12 | Flutter app (theme, home, quiz + painter, booking, my appointments, demo + Supabase backends, icon) | Mobile specialist / Orchestrator review | P0 | T-01, T-02, T-03 | 5 | DONE |
+| T-13 | Unit tests (recommendation, schedule) + SQL verification + builds (`npm run build`, `flutter analyze`, APK if toolchain allows) | Orchestrator | P0 | T-04..T-12 | 3 | DONE |
+| T-14 | Visual QA with real browser screenshots (desktop + mobile), fix issues | Orchestrator | P0 | T-06..T-10 | 3 | DONE |
+| T-15 | Deployment runbook, README, credits, QA report, status | Orchestrator | P1 | all | 2 | DONE |
+
+## Waves
+
+1. **Wave 1 (parallel):** T-01..T-05 foundation; T-12 starts once T-01 plus shared
+   assets/seed are ready.
+2. **Wave 2:** T-06 → T-07 → T-08 → T-09 → T-10 → T-11.
+3. **Wave 3:** T-13, T-14; corrections; T-15.
+
+## Progress snapshot (2026-12-17)
+
+Computed with the orchestrator progress calculator from the table above:
+
+- **Weighted progress: 100.0 % — 50 / 50 weight, 15 / 15 tasks DONE.**
+- Evidence: `docs/QA_REPORT.md`, `docs/evidence/` and `docs/screenshots/`.
+- Acceptance review performed by the orchestrator: SQL re-run locally
+  (83/83), Vitest (24/24), production build, Playwright desktop/mobile flows,
+  Lighthouse 100/100/100, and independent re-run of `flutter analyze` (0
+  issues), `flutter test` (55/55) and APK inspection (`aapt dump badging`).
+- Open deployment items are environmental, not unfinished scope: Supabase
+  Cloud + Vercel provisioning and a live-device/cloud smoke test require
+  account credentials and an Android device/emulator (see
+  `docs/DEPLOYMENT.md` and `docs/STATUS.md`).
+
+Cloud deployment (Vercel + Supabase Cloud) is intentionally left as an
+account-owner step because credentials/accounts are not available in the
+environment. Everything is prepared for it and the local demo is fully runnable.
