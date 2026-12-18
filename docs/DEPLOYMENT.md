@@ -13,7 +13,7 @@ Follow this runbook to reproduce, operate or redeploy it.
 | Vercel | Project `ladys-spa` (team `csrl03s-projects`), root `apps/web`, framework Vite/`vercel.json`, auto-deploys on push to `main`. Production: **https://ladys-spa.vercel.app**. Env vars (Production + Preview): `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key). First deploy: **Ready in 17 s**. |
 | GitHub ↔ Vercel | Vercel login connected to GitHub + Vercel GitHub App permissions updated; repository imported from `csrl03/Ladys-Spa` `main` / `apps/web`. |
 | Cloud smoke test | Passed on production with 0 console errors: admin login → client booking (Manicura Spa, reference JPEG uploaded to private bucket) → new appointment appeared on admin board **without reload** → signed reference image loaded → confirm → client phone lookup → cancel → admin modal/row updated to *Cancelada* live. Test row + uploaded object deleted afterwards. |
-| Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is a **demo-mode** build; rebuild with `--dart-define=DATA_MODE=supabase …` (see §4) to point it at the live backend. No emulator/device was connected for an interactive run. |
+| Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is **cloud-configured** (`DATA_MODE=supabase` + project URL + publishable key embedded; 116.4 MB, SHA-256 `EEB5B2F1…378D43D`); no emulator/device was connected for an interactive run. |
 
 Remaining owner actions: change the admin email/password to the owner's real
 inbox/password, replace contact/price/legal placeholders, build + install the
@@ -146,9 +146,9 @@ flutter build apk --release `
   ```
   `android/app/build.gradle.kts` pins `ndkVersion = "27.1.12297006"` (the NDK
   fully installed on the original build machine; revert to
-  `flutter.ndkVersion` if your default NDK is complete). A built debug APK
-  (99.0 MB, SHA-256 `F8A6F1A2…61E705D`) is in
-  `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
+  `flutter.ndkVersion` if your default NDK is complete). A built debug APK configured for the live Supabase backend
+  (116.4 MB, 122,035,727 bytes, SHA-256 `EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D`)
+  is in `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
 - Output: `build/app/outputs/flutter-apk/app-release.apk` (or `app-debug.apk`).
 - The anon key is bundled by design (RLS protects data); never bundle the
   service_role key.

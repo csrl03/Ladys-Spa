@@ -165,8 +165,10 @@ flutter run \
 - Error mapping (`sbError`) converts Postgres/Auth/Storage/network errors to
   Spanish `BackendError`s; conflicts (`23P01` or a Spanish conflict message)
   carry code `conflict` so the booking form returns to step 2 and refreshes.
-- Not exercised against a live Supabase instance in this repository snapshot
-  (no project credentials were available); the code compiles and is analyzed clean.
+- Cloud mode is compiled and analyzed, and the shared backend is live. The
+  cloud-configured debug APK has not been clicked through on a physical device
+  (no emulator/device was connected during this build); web production + the
+  same RPC contract were exercised instead.
 
 ## Commands
 
@@ -178,7 +180,13 @@ flutter analyze                       # static analysis (0 issues)
 flutter test                          # 55 unit + widget tests
 flutter run                           # demo mode on a device/emulator
 
-# APK
+# APK ? current cloud-configured debug build (live backend)
+flutter build apk --debug `
+  --dart-define=DATA_MODE=supabase `
+  --dart-define=SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co `
+  --dart-define=SUPABASE_ANON_KEY=sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu
+
+# Demo APK (default)
 flutter build apk --debug             # build/app/outputs/flutter-apk/app-debug.apk
 flutter build apk --release \
   --dart-define=DATA_MODE=supabase \
@@ -200,8 +208,12 @@ dart run flutter_launcher_icons
   ```powershell
   $env:GRADLE_USER_HOME = 'E:\gradle_home_ladysspa'
   $env:ANDROID_USER_HOME = 'E:\android_user_home_ladysspa'
-  flutter build apk --debug
+  flutter build apk --debug `
+    --dart-define=DATA_MODE=supabase `
+    --dart-define=SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co `
+    --dart-define=SUPABASE_ANON_KEY=sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu
   ```
+  Result: `assembleDebug` 206.9 s ? `app-debug.apk`, 122,035,727 bytes (116.4 MB), sha256 `EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D`.
 
 - `android/app/build.gradle.kts` pins `ndkVersion = "27.1.12297006"` (the NDK
   fully installed on this machine). The Flutter 3.29 default

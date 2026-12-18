@@ -82,9 +82,9 @@ images, decorative art hidden from AT, reduced-motion CSS for web and
 |---|---|
 | `flutter analyze` | 0 issues |
 | `flutter test` (55 tests: recommendation, schedule, demo backend, widget flows) | 55 passed |
-| `flutter build apk --debug` (after redirecting Gradle/Android caches off the full `C:` drive and pinning installed NDK 27.1.12297006) | APK built, 99.0 MB, package `co.ladysspa.ladysspa_app`, label `Lady's Spa`, SDK 21–35 |
+| `flutter build apk --debug` (demo first, then `--dart-define` cloud build; Gradle/Android caches redirected off the full `C:` drive; NDK 27.1.12297006 pinned) | APK built: final **cloud-configured** 116.4 MB (122,035,727 bytes), package `co.ladysspa.ladysspa_app`, label `Lady's Spa`, SDK 21?35, URL + publishable key embedded |
 | Emulator/device interactive run | Not performed (no Android device/emulator connected) |
-| Live Supabase mode from the app | Not performed (no credentials); compile/analyze clean, same contract |
+| Live Supabase mode from the app | Cloud-configured APK built; not clicked through on a device (no emulator/device connected). Web production + SQL RPC contract verified against the same project. |
 
 Widget flows covered: Home rendering, full Style Finder run → Agenda
 preselection, Mis citas demo lookup, Home lock → Admin login `lady2026` →

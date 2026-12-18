@@ -18,7 +18,7 @@ https://ladys-spa.vercel.app; cloud smoke tests are recorded in §8.
 | Browser E2E desktop 1440×900 | **Passed**, 0 console/page errors, no horizontal overflow | `docs/screenshots/desktop-*.jpg` |
 | Browser E2E mobile 390×844 (DPR 2) | **Passed**, 0 console/page errors, no horizontal overflow | `docs/screenshots/mobile-*.jpg` |
 | Lighthouse landing page | **Accessibility 100 · Best Practices 100 · SEO 100**, 0 failed audits | in-app browser Lighthouse JSON |
-| Flutter analyze / tests / APK | **0 analyze issues · 55/55 tests passed · debug APK built (99.0 MB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
+| Flutter analyze / tests / APK | **0 analyze issues ? 55/55 tests passed ? cloud-configured debug APK built (116.4 MB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
 | Cloud production (Vercel + Supabase) | **Deployed**; live smoke passed (booking + image, realtime admin, signed URLs, confirm, lookup, cancel), 0 console errors | §8, `docs/evidence/cloud-smoke.txt` |
 
 ## 2. Web unit tests (24)
@@ -124,11 +124,12 @@ orchestrator by re-running the commands below.
 |---|---|---|
 | `flutter analyze` | `No issues found! (ran in 9.2s)` | `docs/evidence/flutter-analyze.txt` |
 | `flutter test` | `00:09 +55: All tests passed!` | `docs/evidence/flutter-test.txt` |
-| `flutter build apk --debug` (specialist session, env workaround below) | `√ Built build\app\outputs\flutter-apk\app-debug.apk` — **103,853,668 bytes (99.0 MB)** | `docs/evidence/flutter-apk.txt` |
-| APK inspection with `aapt dump badging` | package `co.ladysspa.ladysspa_app`, version `1.0.0` (1), minSdk 21, target/compile 35, label `Lady's Spa`, `INTERNET` permission; SHA-256 `F8A6F1A2…61E705D` | `docs/evidence/flutter-apk.txt` |
+| `flutter build apk --debug` (first demo build, specialist session, env workaround below) | `? Built build\app\outputs\flutter-apk\app-debug.apk` ? 103,853,668 bytes (superseded) | `docs/evidence/flutter-apk.txt` |
+| `flutter build apk --debug --dart-define=DATA_MODE=supabase ?` (live backend, caches on `E:`) | `Running Gradle task 'assembleDebug'... 206.9s` ? `? Built ...app-debug.apk` ? **122,035,727 bytes (116.4 MB), cloud-configured** | `docs/evidence/flutter-apk.txt` |
+| APK inspection (`aapt` + `kernel_blob.bin`) | package `co.ladysspa.ladysspa_app`, version `1.0.0` (1), minSdk 21, target/compile 35, label `Lady's Spa`, `INTERNET` permission; cloud build SHA-256 `EEB5B2F1?378D43D`; kernel blob contains the Supabase URL + publishable key (no secret key) | `docs/evidence/flutter-apk.txt` |
 | `dart run flutter_launcher_icons` | Launcher icons generated from `assets/images/app-icon.png` (mipmaps + adaptive icon) | `apps/mobile/android/app/src/main/res` |
 | Live device/emulator run | **Not performed** — `flutter devices` listed only Windows/Edge (no Android device/emulator) | — |
-| Live Supabase mode from the app | **Not performed** — no cloud credentials; code compiles/analyzes clean and mirrors the verified RPC contract | — |
+| Live Supabase mode from the app | **Built, not device-run** ? cloud-configured APK embeds the live project URL + publishable key; interactive device test still pending (no emulator/device) | ? |
 
 What the 55 tests cover:
 
@@ -173,7 +174,7 @@ Parity notes and deviations (documented in `apps/mobile/README.md`):
 
 - Android live-device manual run against the cloud backend, Play Store release
   signing and store review were not performed; see Flutter section + §8. The
-  built debug APK is demo-mode by default; cloud build uses dart-defines.
+  built debug APK is now cloud-configured (DATA_MODE=supabase + URL + publishable key embedded) but has not been run on a device/emulator.
 - Load/concurrency testing at scale (k6/Locust) was not run; logic-level
   concurrency is verified by SQL tests and the production booking flow was
   exercised once.

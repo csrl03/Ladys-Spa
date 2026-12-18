@@ -70,10 +70,11 @@ flutter analyze             # 0 issues
 flutter build apk --debug   # -> build\app\outputs\flutter-apk\app-debug.apk
 ```
 
-A debug APK built on this machine is at
-`apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` (99 MB). If drive
-`C:` is short on space, point `GRADLE_USER_HOME` and `ANDROID_USER_HOME` to
-another drive before building (see `apps/mobile/README.md`).
+A debug APK already configured for the live Supabase backend is at
+`apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` (116.4 MB; build
+flags in `docs/evidence/flutter-apk.txt`). If drive `C:` is short on space,
+point `GRADLE_USER_HOME` and `ANDROID_USER_HOME` to another drive before
+building (see `apps/mobile/README.md`).
 
 ## Cloud mode (Supabase + Vercel)
 
@@ -149,7 +150,7 @@ LADYSPA/
 | Lighthouse landing page | in-app browser | 100 accessibility / 100 best practices / 100 SEO |
 | Flutter static analysis | `cd apps/mobile && flutter analyze` | 0 issues |
 | Flutter unit + widget tests | `cd apps/mobile && flutter test` | 55 passed |
-| Android debug APK | `flutter build apk --debug` (with cache workaround on this machine) | `app-debug.apk` built, 99.0 MB, SHA-256 in `docs/evidence/flutter-apk.txt` |
+| Android debug APK | `flutter build apk --debug` + Supabase dart-defines (with cache workaround) | `app-debug.apk` built, **cloud-configured**, 116.4 MB, SHA-256 in `docs/evidence/flutter-apk.txt` |
 | Cloud production smoke (Vercel + Supabase) | Playwright on https://ladys-spa.vercel.app | admin login, booking + image upload, realtime admin, signed reference URL, confirm, lookup, cancel + realtime update — **passed**, 0 console errors; test data removed afterwards |
 
 A live Android-device / live Supabase-from-APK smoke test was not run here

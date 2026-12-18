@@ -1,30 +1,43 @@
-Flutter Android debug APK — verification evidence (2026-12-17)
-=============================================================
+Flutter Android debug APK — verification evidence (updated 2026-12-18)
+======================================================================
 
 File:    apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
-Size:    103,853,668 bytes (99.0 MB)
-SHA-256: F8A6F1A28F9FF415048025FFE8ED705489B04DF35CF2443448D808FD161E705D
+Mode:    CLOUD (Supabase)
+Size:    122,035,727 bytes (116.4 MB)
+SHA-256: EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D
+Built:   2026-12-18
 
-aapt dump badging (Android SDK build-tools 35.0.0):
-  package: name='co.ladysspa.ladysspa_app' versionCode='1' versionName='1.0.0' compileSdkVersion='35'
-  sdkVersion:'21'
-  targetSdkVersion:'35'
-  uses-permission: name='android.permission.INTERNET'
-  application-label:'Lady's Spa'
+Build command (Gradle caches on E: because C: was nearly full):
+  $env:GRADLE_USER_HOME='E:\gradle_home_ladysspa'
+  $env:ANDROID_USER_HOME='E:\android_user_home_ladysspa'
+  flutter build apk --debug `
+    --dart-define=DATA_MODE=supabase `
+    --dart-define=SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co `
+    --dart-define=SUPABASE_ANON_KEY=sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu
+  Result: "Running Gradle task 'assembleDebug'... 206.9s" -> "√ Built build\app\outputs\flutter-apk\app-debug.apk"
 
-Build notes (from the Flutter specialist session):
-  - First attempt failed because drive C: had 0 bytes free and Gradle could not write its cache.
-  - Second attempt failed because Flutter's default NDK 26.3.11579264 was incomplete, making AGP
-    try to reinstall it onto the full C: drive.
-  - android/app/build.gradle.kts now pins ndkVersion = "27.1.12297006" (already installed).
-  - Successful build command:
-      $env:GRADLE_USER_HOME='E:\gradle_home_ladysspa'
-      $env:ANDROID_USER_HOME='E:\android_user_home_ladysspa'
-      flutter build apk --debug
-  - On a machine with free space on C: and a healthy Android SDK, plain `flutter build apk --debug`
-    (or --release with --dart-define values) should work; ndkVersion can be reverted to
-    flutter.ndkVersion if the default NDK is fully installed.
+Static inspection:
+  - aapt badging: package co.ladysspa.ladysspa_app, versionCode 1, versionName 1.0.0,
+    compileSdk 35, minSdk 21, targetSdk 35, label "Lady's Spa", INTERNET permission.
+  - assets/flutter_assets/kernel_blob.bin contains the Supabase project URL and the
+    client publishable key (dart-defines applied). The publishable key is client-safe;
+    no service_role / secret key is present.
 
-Not verified: live Android device/emulator interactive run (none connected) and live Supabase cloud
-mode (no credentials). The widget-test harness exercises Home, full Style Finder flow -> Agenda
-hand-off, Mis citas lookup and Admin sign-in; `flutter analyze` and `flutter test` pass.
+Contents / config:
+  - DATA_MODE=supabase: main.dart calls Supabase.initialize(url, publishableKey) and uses
+    SupabaseBackend; on initialization failure it logs and falls back to DemoBackend.
+  - Admin login in cloud mode uses Supabase email/password + profiles.role='admin'.
+  - Initial debug APK built earlier in demo mode was 103,853,668 bytes
+    (SHA-256 F8A6F1A28F9FF415048025FFE8ED705489B04DF35CF2443448D808FD161E705D);
+    it was replaced by this cloud-configured build.
+
+Not verified interactively on a device/emulator:
+  - No Android device/emulator was connected (`flutter devices` lists only Windows/Edge).
+  - Cloud mode from Flutter was compiled/analyzed and its backend contract was verified
+    from web + SQL, but not clicked through on a physical device. Install the APK and
+    exercise Home -> Style Finder -> Agenda (upload photo) -> Admin to confirm on-device.
+
+Tests/static checks (still valid):
+  - flutter analyze: "No issues found!"
+  - flutter test: "+55: All tests passed!" (demo backend / engine / widget harness)
+  - Android project pins ndkVersion 27.1.12297006 (fully installed NDK on the build machine).

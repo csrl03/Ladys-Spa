@@ -12,7 +12,7 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 | Shared backend | **Provisioned** (migration + seed + RLS + RPCs + Storage + Realtime) | Supabase project `fomwqnaoegjspigbqxys` |
 | Admin account | **Created**, email confirmed, role `admin` | `admin@ladysspa.com` — password delivered separately; change it after first login |
 | Web app (landing, Style Finder, agenda, Mis citas, admin) | Done; demo + cloud modes verified; responsive desktop/mobile QA | `apps/web` |
-| Android app (Flutter) | Done; `flutter analyze` 0 issues, 55/55 tests; debug APK built (99 MB, **demo-mode build**) | `apps/mobile` + `docs/evidence/flutter-apk.txt` |
+| Android app (Flutter) | Done; `flutter analyze` 0 issues, 55/55 tests; debug APK built **cloud-configured** (116.4 MB, Supabase URL + publishable key embedded) | `apps/mobile` + `docs/evidence/flutter-apk.txt` |
 | Local demo mode | Works without credentials | `cd apps/web && npm run dev` |
 | Documentation | Brief, requirements, architecture, API contract, design system, engine spec, ADRs, plan, QA, deployment runbook, status, credits | `docs/`, `supabase/README.md`, `apps/mobile/README.md` |
 
@@ -40,14 +40,14 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 | Supabase | Project ref `fomwqnaoegjspigbqxys`; publishable key `sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu`. Migration + seed applied via SQL Editor. Bucket `appointment-references` private, 5 MB, JPEG/PNG/WebP. Realtime on `calendar_occupancy` + `schedule_blocks`. |
 | Vercel | Project `ladys-spa`, root `apps/web`, preset from `vercel.json` (Vite), env vars `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key) set for Production + Preview. First build/deploy ready in 17 s. |
 | GitHub | `csrl03/Ladys-Spa`, branch `main`, Vercel GitHub app access granted, concise technical repo description + README. |
-| Android | Debug APK is **demo mode**; build cloud variant with `--dart-define=DATA_MODE=supabase --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…`. |
+| Android | Debug APK is **cloud-configured** (`DATA_MODE=supabase`, project URL + publishable key embedded; SHA-256 in evidence). Rebuild with the same dart-defines for any new environment. |
 
 ## 4. Pending owner actions
 
 | Item | Why / action |
 |---|---|
 | Admin identity | Temporary admin is `admin@ladysspa.com` with a generated password sent in chat. Change the password and, if desired, the email to the owner's real inbox in **Supabase → Authentication → Users**. |
-| Cloud Android APK | Built APK defaults to demo mode. Build the cloud variant (see `docs/DEPLOYMENT.md` §4) and install on a physical device. No emulator/device was connected here, so interactive device QA is still pending. |
+| Device run of Android app | Cloud-configured APK is built (116.4 MB, `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`). Install it on a physical Android device and test Home ? Style Finder ? Agenda (photo upload) ? Admin. No emulator/device was connected here. |
 | Real business data | Replace WhatsApp `+57 300 123 4567`, `hola@ladysspa.co`, `@ladysspa`, “Dirección por confirmar · Colombia”, final prices/hours, testimonials, legal/privacy text (`apps/web/src/lib/site.ts`, `apps/mobile/lib/data/site.dart`, `supabase/seed.sql` if prices change). |
 | Android release signing | Generate upload keystore, add signing config, build `appbundle`, Play Console listing (APK currently debug-signed). |
 | Hardening before promotion | Edge rate limiting/Turnstile on booking/lookup, orphan `references/` cleanup job, optional monitoring/Sentry, custom domain if wanted (`ladys-spa.vercel.app` is live). |
@@ -56,8 +56,8 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 
 - **Demo mode is local per client:** web uses `localStorage` (`ladysspa_demo_v1`)
   and Flutter uses SharedPreferences (`ladysspa_demo_flutter_v1`). They share
-  seed logic, not live data. Production web is connected to Supabase; the APK
-  needs the cloud build flags for shared data.
+  seed logic, not live data. Production web is connected to Supabase; the
+  current debug APK is also built with cloud flags (`DATA_MODE=supabase`) but awaits a device run.
 - **Style Finder is deterministic** (weighted 100-point scoring over 12 designs,
   exhaustive 8,640-answer check), wrapped in the animated “AI-like” experience.
 - **Rate limiting** relies on Supabase/Vercel platform limits; no custom
