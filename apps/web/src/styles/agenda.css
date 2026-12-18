@@ -1521,6 +1521,34 @@ button.cal-cell:not(.is-disabled):hover {
   line-height: 1.7;
 }
 
+.confirm-email-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 540px;
+  margin: 14px auto 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f1faf5;
+  border: 1px solid #cfe9db;
+  color: #1d5c45;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.confirm-email-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--success);
+}
+
+.confirm-email-note strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .confirm-code {
   display: inline-flex;
   align-items: center;

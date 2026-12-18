@@ -96,7 +96,11 @@ void main() {
       expect(laura.first.serviceSlug, 'acrilicas');
       expect(laura.first.servicePriceCop, 95000);
       expect(laura.first.references, hasLength(2));
-      expect(laura.first.date, fmt.addDaysISO(today, 2));
+      // Seeded relative to the first open day with room from today + 2, so the
+      // exact day shifts when that lands on a Sunday/closed day.
+      expect(laura.first.date.compareTo(fmt.addDaysISO(today, 2)), greaterThanOrEqualTo(0));
+      expect(laura.first.date.compareTo(fmt.addDaysISO(today, 16)), lessThanOrEqualTo(0));
+      expect(fmt.weekdayOfISO(laura.first.date), isNot(0));
 
       // Mariana: confirmed pedicura-semi.
       final mariana = await backend.lookupAppointments('3154447788');
@@ -104,11 +108,14 @@ void main() {
       expect(mariana.first.status, AppointmentStatus.confirmed);
       expect(mariana.first.recommendationKey, 'solar-coral');
 
-      // Daniela: pending manicura-spa at 15:00.
+      // Daniela: pending manicura-spa. The preferred 15:00 slot is used on
+      // weekdays; when the next open day is Saturday the seed falls back to a
+      // valid middle slot inside 09:00–14:00, so only validate the grid.
       final daniela = await backend.lookupAppointments('3126667788');
       expect(daniela.first.customerName, 'Daniela Pérez');
       expect(daniela.first.status, AppointmentStatus.pending);
-      expect(daniela.first.startTime, '15:00');
+      expect(daniela.first.startTime, matches(RegExp(r'^(0[9]|1[0-7]):[0-3]0$')));
+      expect(daniela.first.date.compareTo(today), greaterThan(0));
       expect(daniela.first.canCancel, isTrue);
 
       // Sofía: completed example in the past (history).

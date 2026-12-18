@@ -75,6 +75,30 @@ Realtime; clients refetch availability through RPC instead of subscribing to
 appointments.
 **Why:** enables live updates without exposing customer names/phones.
 
+## ADR-011 — Email notifications: DB queue + pg_net + Edge Function + provider API
+**Status:** accepted (2026-12-18), extended at the user's request.
+**Context:** Clients who enter an email must receive at least five lifecycle
+messages (created, confirmed, admin-cancelled, self-cancelled, no-show), from
+the shared backend for web and Android.
+**Decision:** `appointments` gains `cancelled_by`; a trigger snapshots each
+transition into an admin-only `email_events` queue (unique per appointment +
+event type); a pg_net trigger dispatches event UUIDs to a Deno Edge Function
+deployed with `--no-verify-jwt`; the function renders branded HTML/plain text
+and sends via **Resend or Brevo** (selected by secrets), recording
+status/attempts/provider id/error. Web/Flutter admin updates send
+`cancelled_by='admin'`; `cancel_appointment` sets `'customer'`. Demo mode does
+not send real email (UI notes conditional on cloud mode).
+**Why:** keeps the five emails transactional and consistent across clients,
+avoids client-side email logic, isolates provider credentials in server
+secrets, and makes delivery observable/retryable. Provider abstraction lets the
+owner use Resend (best with own domain) or Brevo (single-sender verification
+suits a project without a domain).
+**Consequences:** requires one provider API key + verified sender, a project
+environment for the Edge Function, and pg_net on the Supabase project. Function
+endpoint is public but only accepts random event UUIDs, is idempotent, and can
+optionally require `EMAIL_WEBHOOK_SECRET`. Real delivery is pending receipt of
+the provider credential.
+
 ## ADR-010 — Contact placeholders centralized
 **Status:** accepted.
 **Decision:** WhatsApp number, Instagram, email and physical address are

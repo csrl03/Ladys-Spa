@@ -1,6 +1,6 @@
 # QA Report — Lady's Spa
 
-**Date:** 2026-12-17 · **Environment:** Windows 11, Node 25.4 / npm 11.8,
+**Date:** 2026-12-17 (updated 2026-12-18 for the cloud go-live and email notifications) · **Environment:** Windows 11, Node 25.4 / npm 11.8,
 Flutter 3.29.3 / Dart 3.7, PostgreSQL 18 (throwaway local cluster on port
 55432), Microsoft Edge via Playwright-core, in-app browser Lighthouse.
 Local demo mode was verified end-to-end and SQL was verified locally on
@@ -14,12 +14,15 @@ https://ladys-spa.vercel.app; cloud smoke tests are recorded in §8.
 |---|---|---|
 | Web unit tests (Vitest) | **24 / 24 passed** | `docs/evidence/web-unit-tests.txt` |
 | Web production build (`tsc -b && vite build`) | **Passed** | `docs/evidence/web-build.txt` |
-| SQL verification | **83 / 83 passed** | `docs/evidence/sql-verification.txt` |
+| SQL verification | **101 / 101 passed** (includes 18 email-event checks) | `docs/evidence/sql-verification.txt` |
+| Email Edge Function offline tests | **134 / 134 checks passed** (5 templates, escaping, Resend/Brevo, retries, idempotency, handler) | `docs/evidence/email-function-tests.txt` |
 | Browser E2E desktop 1440×900 | **Passed**, 0 console/page errors, no horizontal overflow | `docs/screenshots/desktop-*.jpg` |
 | Browser E2E mobile 390×844 (DPR 2) | **Passed**, 0 console/page errors, no horizontal overflow | `docs/screenshots/mobile-*.jpg` |
 | Lighthouse landing page | **Accessibility 100 · Best Practices 100 · SEO 100**, 0 failed audits | in-app browser Lighthouse JSON |
-| Flutter analyze / tests / APK | **0 analyze issues ? 55/55 tests passed ? cloud-configured debug APK built (116.4 MB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
+| Flutter analyze / tests / APK | **0 analyze issues ? 55/55 tests passed ? cloud-configured debug APK rebuilt (116.3 MiB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
 | Cloud production (Vercel + Supabase) | **Deployed**; live smoke passed (booking + image, realtime admin, signed URLs, confirm, lookup, cancel), 0 console errors | §8, `docs/evidence/cloud-smoke.txt` |
+| Email notifications pipeline | **Deployed** (migration + Edge Function + pg_net); live QA booking queued event and invoked function → failed only for missing provider key, attempts=1; cleaned | §9, `docs/evidence/email-pipeline-live.txt` |
+| Real email delivery (5 types) | **Pending provider credential** (Resend or Brevo API key + verified sender); offline rendering/provider/handler tests pass | `docs/EMAIL_NOTIFICATIONS.md` |
 
 ## 2. Web unit tests (24)
 
@@ -34,7 +37,7 @@ https://ladys-spa.vercel.app; cloud smoke tests are recorded in §8.
   overlap; ignored inactive statuses; blocks; 150-min combo fully occupied by
   two bookings; month summary counts; week/month/horizon helpers.
 
-## 3. SQL verification (83 checks)
+## 3. SQL verification (101 checks)
 
 `python supabase/tests/verify_local.py` on a fresh migration + seed inside a
 rolled-back transaction (see `supabase/tests/00_local_stubs.sql` for the
@@ -58,6 +61,13 @@ Supabase platform stubs). Highlights:
   `references/`; listing restricted to admin.
 - Realtime publication includes `calendar_occupancy` and `schedule_blocks`.
 - Direct overlap insert fails with `23P01`; non-active overlapping row allowed.
+- Email events (18 new checks): `created`, `confirmed`, `cancelled_by_admin`,
+  `cancelled_by_customer` (client RPC) and `no_show` each enqueue exactly once;
+  snapshot stores normalized lowercase recipient, service, date, times and actor;
+  appointment without email queues nothing; null email never queues; repeated
+  confirmation is idempotent; `cancelled_by` only accepts customer/admin/null;
+  `email_events` RLS lets admin read, customers/anon read zero rows, and
+  authenticated clients cannot insert directly. Full migration coverage: 101/101.
 
 ## 4. Browser E2E and visual QA (Playwright-core + Edge)
 
@@ -122,11 +132,12 @@ orchestrator by re-running the commands below.
 
 | Check | Exact result | Evidence |
 |---|---|---|
-| `flutter analyze` | `No issues found! (ran in 9.2s)` | `docs/evidence/flutter-analyze.txt` |
-| `flutter test` | `00:09 +55: All tests passed!` | `docs/evidence/flutter-test.txt` |
-| `flutter build apk --debug` (first demo build, specialist session, env workaround below) | `? Built build\app\outputs\flutter-apk\app-debug.apk` ? 103,853,668 bytes (superseded) | `docs/evidence/flutter-apk.txt` |
-| `flutter build apk --debug --dart-define=DATA_MODE=supabase ?` (live backend, caches on `E:`) | `Running Gradle task 'assembleDebug'... 206.9s` ? `? Built ...app-debug.apk` ? **122,035,727 bytes (116.4 MB), cloud-configured** | `docs/evidence/flutter-apk.txt` |
-| APK inspection (`aapt` + `kernel_blob.bin`) | package `co.ladysspa.ladysspa_app`, version `1.0.0` (1), minSdk 21, target/compile 35, label `Lady's Spa`, `INTERNET` permission; cloud build SHA-256 `EEB5B2F1?378D43D`; kernel blob contains the Supabase URL + publishable key (no secret key) | `docs/evidence/flutter-apk.txt` |
+| `flutter analyze` | `No issues found! (ran in 9.1s)` (re-run 2026-12-18 after email changes) | `docs/evidence/flutter-analyze.txt` |
+| `flutter test` | `00:10 +55: All tests passed!` (re-run 2026-12-18) | `docs/evidence/flutter-test.txt` |
+| `flutter build apk --debug` (first demo build, specialist session, env workaround below) | `? Built build\app\outputs\flutter-apk\app-debug.apk` ? 103,853,668 bytes (superseded) | — |
+| `flutter build apk --debug --dart-define=DATA_MODE=supabase ?` (first cloud build, caches on `E:`) | `Running Gradle task 'assembleDebug'... 206.9s` ? **122,035,727 bytes, SHA-256 `EEB5B2F1…378D43D`** (superseded) | — |
+| Cloud APK rebuild after email changes (`cancelled_by: 'admin'` + confirmation email note; 2026-12-18) | `Running Gradle task 'assembleDebug'... 112.0s` ? `? Built ...app-debug.apk` ? **121,979,706 bytes (~116.3 MiB), SHA-256 `0708E614…6FC2D6CD`** | `docs/evidence/flutter-apk.txt` |
+| APK inspection (`aapt` + kernel blob) | package `co.ladysspa.ladysspa_app`, version `1.0.0` (1), minSdk 21, target/compile 35, label `Lady's Spa`; latest cloud build embeds the Supabase URL + publishable key only (no service-role key or provider secret) | `docs/evidence/flutter-apk.txt` |
 | `dart run flutter_launcher_icons` | Launcher icons generated from `assets/images/app-icon.png` (mipmaps + adaptive icon) | `apps/mobile/android/app/src/main/res` |
 | Live device/emulator run | **Not performed** — `flutter devices` listed only Windows/Edge (no Android device/emulator) | — |
 | Live Supabase mode from the app | **Built, not device-run** ? cloud-configured APK embeds the live project URL + publishable key; interactive device test still pending (no emulator/device) | ? |
@@ -194,3 +205,24 @@ Parity notes and deviations (documented in `apps/mobile/README.md`):
 | Confirmation preview fix | Cloud RPC returns only storage paths, so the confirmation screen now reuses the client-side local preview (`ref.url ?? references[index]?.url`); pushed to `main` and redeployed by Vercel. |
 
 Evidence: `docs/evidence/cloud-smoke.txt`.
+
+## 9. Email notifications (added 2026-12-18)
+
+Requested behaviour: when the client entered an email, send messages for
+(1) appointment created (awaiting confirmation), (2) confirmed by the
+manicurist, (3) cancelled by the manicurist, (4) cancelled by the client, and
+(5) marked no-show by the admin.
+
+| Check | Result |
+|---|---|
+| Migration `20261218000100_email_notifications.sql` on local PostgreSQL via `verify_local.py` | **101/101** — includes `cancelled_by` constraint, all five enqueue transitions, snapshot contents/normalization, idempotent queue, null-email skip, client RPC actor, admin-only RLS on `email_events` (anon denied, customer 0 rows, clients cannot insert). |
+| Edge Function offline tests (`email_function.test.mjs`) | **134/134 checks** — 5 email templates, formatting, HTML escaping (`<script>`, `<img onerror>`), Resend + Brevo payloads, missing key, handler sent/idempotent/401/400/404/502/retry/skipped/health. |
+| Web build + tests after client changes (`cancelled_by: 'admin'` on admin update, confirmation email note) | Build OK; 24/24 tests. Runtime module JS compiled. |
+| Flutter analyze + tests after client changes (`cancelled_by: 'admin'`, cloud email note; fixed two date-dependent demo-seed test assertions) | Analyze 0 issues; **55/55 tests passed**. |
+| Live migration on Supabase Cloud | Applied successfully (`Success. No rows returned`); `email_events` has 11 columns, `appointments.cancelled_by` exists, `pg_net` enabled (`net.http_post`), dispatch trigger `email_events_dispatch` created. |
+| Live Edge Function deploy | `supabase functions deploy send-appointment-email --remote=fomwqnaoegjspigbqxys --use-api --no-verify-jwt --yes` → **Deployed**. Health GET → `{ ok:true, service:"send-appointment-email", provider:"resend", configured:false }`. |
+| Live pipeline check | Created QA booking `QA Notificaciones` (`qa-email@example.com`, 2026-12-19 09:00) via public RPC. Trigger queued `created` event; pg_net invoked the function; row ended `failed`, `attempts=1`, `last_error="Proveedor de correo sin configurar: falta RESEND_API_KEY o BREVO_API_KEY."`. This confirms DB→queue→dispatch→function→status update works; only the provider call is blocked. QA booking/event deleted afterwards (`qa_rows_left = 0`). |
+| Real delivery | **Not yet** — needs provider API key + verified sender in Supabase function secrets; then T-18 retries a queued event and verifies actual inbox receipt for the five types. |
+
+Design/runbook: `docs/EMAIL_NOTIFICATIONS.md`. Automatic test evidence:
+`docs/evidence/email-function-tests.txt`, `docs/evidence/email-pipeline-live.txt`.

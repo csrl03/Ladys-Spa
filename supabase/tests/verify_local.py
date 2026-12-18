@@ -25,7 +25,10 @@ from psycopg2 import errorcodes
 
 ROOT = Path(__file__).resolve().parents[2]
 STUBS = (ROOT / "supabase/tests/00_local_stubs.sql").read_text(encoding="utf-8")
-MIGRATION = (ROOT / "supabase/migrations/20261217000100_init.sql").read_text(encoding="utf-8")
+MIGRATIONS = [
+    p.read_text(encoding="utf-8")
+    for p in sorted((ROOT / "supabase/migrations").glob("*.sql"))
+]
 SEED = (ROOT / "supabase/seed.sql").read_text(encoding="utf-8")
 
 ADMIN_ID = "11111111-1111-4111-8111-111111111111"
@@ -98,7 +101,8 @@ def main() -> int:
         cur.execute("DROP SCHEMA IF EXISTS storage CASCADE;")
         cur.execute("DROP PUBLICATION IF EXISTS supabase_realtime;")
         cur.execute(STUBS)
-        cur.execute(MIGRATION)
+        for migration in MIGRATIONS:
+            cur.execute(migration)
         cur.execute(SEED)
 
         # ------------------------------------------------------------ seed
@@ -397,6 +401,78 @@ def main() -> int:
             (semi, wednesday),
         )
         c.check(True, "constraint: partial exclusion constraint allows non-active overlapping rows")
+
+        # ------------------------------------------- email notification events
+        def event_types(appointment_id):
+            cur.execute("SELECT event_type FROM public.email_events WHERE appointment_id = %s ORDER BY created_at, event_type", (appointment_id,))
+            return [r[0] for r in cur.fetchall()]
+
+        # Existing flow: first booking (email given) was created -> confirmed -> cancelled (admin fallback when cancelled_by null).
+        c.check(set(event_types(first_id)) == {"created", "confirmed", "cancelled_by_admin"},
+                "email: created, confirmed and cancelled_by_admin queued for first booking", str(event_types(first_id)))
+        # Second booking had no email, so it never generates email events.
+        c.check(event_types(second_id) == [], "email: appointment without email generates no events", str(event_types(second_id)))
+        cur.execute("SELECT recipient_email, payload->>'service_name', payload->>'appointment_date', payload->>'start_time' FROM public.email_events WHERE appointment_id = %s AND event_type = 'created'", (first_id,))
+        ev = cur.fetchone()
+        c.check(ev == ("valen@example.com", "Semipermanente + diseño", str(tuesday), "10:00"),
+                "email: snapshot stores normalized recipient, service, date and start time", str(ev))
+
+        # A new booking with an email goes through no_show -> pending -> confirmed -> cancelled by admin.
+        res = c.sql(call, {**base, "p_date": tuesday, "p_start_time": "14:00", "p_customer_name": "Eventos Prueba",
+                           "p_customer_phone": "3004445555", "p_customer_email": "Avisos@Example.com",
+                           "p_reference_paths": [], "p_recommendation_key": None}, role="anon")
+        ev_id = res[0][0]["id"]
+        c.check(event_types(ev_id) == ["created"], "email: create booking enqueues created event (lowercased email)")
+        cur.execute("SELECT recipient_email FROM public.email_events WHERE appointment_id = %s", (ev_id,))
+        c.check(cur.fetchone()[0] == "avisos@example.com", "email: recipient email normalized to lowercase")
+        c.sql("UPDATE public.appointments SET status = 'no_show' WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.check("no_show" in event_types(ev_id), "email: admin marking no_show enqueues no_show event")
+        c.sql("UPDATE public.appointments SET status = 'pending', cancelled_by = NULL WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.sql("UPDATE public.appointments SET status = 'confirmed' WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.sql("UPDATE public.appointments SET status = 'pending', cancelled_by = NULL WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.sql("UPDATE public.appointments SET status = 'confirmed' WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.check(event_types(ev_id).count("confirmed") == 1, "email: repeated confirmation does not duplicate event (idempotent queue)")
+        c.sql("UPDATE public.appointments SET status = 'cancelled', cancelled_by = 'admin' WHERE id = %s", (ev_id,), role="authenticated", sub=ADMIN_ID)
+        c.check(set(event_types(ev_id)) == {"created", "no_show", "confirmed", "cancelled_by_admin"} and len(event_types(ev_id)) == 4,
+                "email: lifecycle queues created, no_show, confirmed, cancelled_by_admin exactly once", str(event_types(ev_id)))
+        cur.execute("SELECT payload->>'status', payload->>'cancelled_by' FROM public.email_events WHERE appointment_id = %s AND event_type = 'cancelled_by_admin'", (ev_id,))
+        c.check(cur.fetchone() == ("cancelled", "admin"), "email: cancelled_by_admin snapshot records actor admin")
+
+        # Direct update of cancelled_by to an invalid value is rejected.
+        c.sql("UPDATE public.appointments SET cancelled_by = 'otro' WHERE id = %s", (ev_id,), expect_error=errorcodes.CHECK_VIOLATION, label="invalid cancelled_by")
+        c.check(True, "constraint: cancelled_by only accepts customer/admin/null")
+
+        # Client self-cancellation via RPC with email -> cancelled_by_customer event and actor persisted.
+        res = c.sql(call, {**base, "p_date": saturday, "p_start_time": "10:00", "p_customer_name": "Clienta Cancela",
+                           "p_customer_phone": "3004448888", "p_customer_email": "cliente.cancela@example.com",
+                           "p_reference_paths": [], "p_recommendation_key": None}, role="anon")
+        cancel_id = res[0][0]["id"]
+        rows = c.sql("SELECT public.cancel_appointment(%s, '3004448888')", (cancel_id,), role="anon")
+        c.check(rows[0][0]["status"] == "cancelled" and rows[0][0]["cancelled_by"] == "customer",
+                "cancel RPC: returns status cancelled and cancelled_by customer")
+        cur.execute("SELECT status, cancelled_by FROM public.appointments WHERE id = %s", (cancel_id,))
+        c.check(cur.fetchone() == ("cancelled", "customer"), "cancel RPC: persists cancelled_by = customer")
+        c.check(set(event_types(cancel_id)) == {"created", "cancelled_by_customer"},
+                "email: client cancellation queues cancelled_by_customer (not cancelled_by_admin)", str(event_types(cancel_id)))
+
+        # No email registered -> no events even after cancellation.
+        res = c.sql(call, {**base, "p_date": wednesday, "p_start_time": "16:00", "p_customer_name": "Sin Correo",
+                           "p_customer_phone": "3004449999", "p_customer_email": None,
+                           "p_reference_paths": [], "p_recommendation_key": None}, role="anon")
+        no_email_id = res[0][0]["id"]
+        c.sql("UPDATE public.appointments SET status = 'cancelled', cancelled_by = 'admin' WHERE id = %s", (no_email_id,), role="authenticated", sub=ADMIN_ID)
+        c.check(event_types(no_email_id) == [], "email: null email never queues events")
+
+        # RLS: email_events is admin-only and clients cannot inject rows.
+        rows = c.sql("SELECT count(*) FROM public.email_events", role="authenticated", sub=CUSTOMER_ID)
+        c.check(rows[0][0] == 0, "RLS: customer reads zero email_events")
+        c.sql("SELECT count(*) FROM public.email_events", role="anon", expect_error=errorcodes.INSUFFICIENT_PRIVILEGE, label="anon email_events read")
+        c.check(True, "RLS: anon cannot read email_events")
+        c.sql("INSERT INTO public.email_events (appointment_id, event_type, recipient_email) VALUES (%s, 'created', 'x@example.com')", (ev_id,),
+              role="authenticated", sub=ADMIN_ID, expect_error=errorcodes.INSUFFICIENT_PRIVILEGE, label="client insert email_events")
+        c.check(True, "RLS: authenticated clients cannot insert email_events directly")
+        rows = c.sql("SELECT count(*) FROM public.email_events", role="authenticated", sub=ADMIN_ID)
+        c.check(rows[0][0] >= 8, "RLS: admin can read queued email events", f"count={rows[0][0] if rows else None}")
 
         print(f"\nRESULT: {c.passed} passed, {c.failed} failed")
         return 1 if c.failed else 0

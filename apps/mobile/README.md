@@ -8,8 +8,10 @@ or against **Supabase** in cloud mode.
 - Flutter 3.29.3 / Dart 3.7.2, Android only (`android/`).
 - Cloud backend is live since 2026-12-18 (Supabase project
   `fomwqnaoegjspigbqxys`, same one used by https://ladys-spa.vercel.app). The
-  committed debug APK is a **demo-mode** build; rebuild with the `--dart-define`
-  flags in "Backend modes → Supabase mode" to use the shared cloud backend.
+  debug APK built locally at `build/app/outputs/flutter-apk/app-debug.apk` is
+  **cloud-configured** (build output is git-ignored); rebuild with the
+  `--dart-define` flags in "Backend modes → Supabase mode" for any other
+  environment.
 - Packages added on top of Flutter: `supabase_flutter`, `shared_preferences`,
   `image_picker`, `flutter_launcher_icons` (dev), plus the SDK's
   `flutter_localizations` so Material widgets (date picker, etc.) render in Spanish.
@@ -24,7 +26,7 @@ or against **Supabase** in cloud mode.
 | **Style Finder** | Intro → 7 visual questions (type, occasion, length, shape, palette, finish, detail) with custom-drawn option art, tap-to-select with pulse + 420 ms auto-advance, back navigation → ~2.45 s "Creando tu moodboard…" overlay → results: top look with match ring, palette chips, "¿Por qué es tuyo?" reasons, "Agendar este look", copy/share fallback, 2 alternative looks with "Elegir este look" and "Volver a hacer el test". |
 | **Agenda** | 3-step booking: (1) service cards + recommended-look banner when arriving from the quiz; (2) month calendar (current + next 2 months, availability counts, disabled past/Sunday/no-quota days) + slots grouped Mañana/Tarde with `available`/`booked`/`blocked`/`past` states + summary card; (3) form (name, WhatsApp +57, optional email, notes ≤ 500, up to 3 reference images via `image_picker`, consent). Spanish validation, conflict recovery (returns to step 2, clears the time and refreshes slots) and a confirmation screen with animated check, 6-char code, details, look, notes, reference thumbnails and next steps. |
 | **Mis citas** | Phone lookup, "Próximas citas" / "Historial" groups, status pills, look + notes + reference thumbnails, cancel flow with inline confirmation (only when active and > 2 h before), WhatsApp contact, loading/empty/error states, and the demo hint `300 123 4567` («Usar»). |
-| **Admin** (pushed from Inicio) | Demo passcode `lady2026` or Supabase email/password with a `profiles.role = 'admin'` check. Week navigation (prev / next / today), KPI strip (citas, pendientes, ingresos estimados, ocupación), appointments grouped by day, detail bottom sheet with reference images and status actions (Confirmar / Atendida / Cancelar / No asistió / Reabrir pendiente), "Bloquear horario" form and weekly block list with delete confirmation, live refresh and sign out. |
+| **Admin** (pushed from Inicio) | Demo passcode `lady2026` or Supabase email/password with a `profiles.role = 'admin'` check. Week navigation (prev / next / today), KPI strip (citas, pendientes, ingresos estimados, ocupación), appointments grouped by day, detail bottom sheet with reference images and status actions (Confirmar / Atendida / Cancelar / No asistió / Reabrir pendiente), "Bloquear horario" form and weekly block list with delete confirmation, live refresh and sign out. In cloud mode the confirmation screen notes that email notices are sent to the client's email; admin status updates send `cancelled_by: 'admin'` so client cancellation and business cancellation emails are distinguished. |
 
 ### Style Finder background
 
@@ -160,8 +162,13 @@ flutter run \
     notify availability/admin subscribers (debounced refetch);
   - Admin: `signInWithPassword` + `profiles.role == 'admin'` check, weekly
     `appointments` select with nested `services` and `appointment_references`
-    (signed URLs via `createSignedUrlsResult`, 1 h), status updates, and
+    (signed URLs via `createSignedUrlsResult`, 1 h), status updates (sending
+    `cancelled_by: 'admin'` when cancelling, `null` for other statuses), and
     `schedule_blocks` list/insert/delete.
+  - Email notifications are entirely server-side: booking/cancel/confirm/no-show
+    transitions queue events in `public.email_events` and a database trigger
+    invokes the `send-appointment-email` Edge Function for clients who entered
+    an email (see `docs/EMAIL_NOTIFICATIONS.md`). Demo mode sends no real email.
 - Error mapping (`sbError`) converts Postgres/Auth/Storage/network errors to
   Spanish `BackendError`s; conflicts (`23P01` or a Spanish conflict message)
   carry code `conflict` so the booking form returns to step 2 and refreshes.
@@ -213,7 +220,7 @@ dart run flutter_launcher_icons
     --dart-define=SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co `
     --dart-define=SUPABASE_ANON_KEY=sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu
   ```
-  Result: `assembleDebug` 206.9 s ? `app-debug.apk`, 122,035,727 bytes (116.4 MB), sha256 `EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D`.
+  Result (final rebuild 2026-12-18, including the email changes): `assembleDebug` 112.0 s -> `app-debug.apk`, 121,979,706 bytes (~116.3 MiB), sha256 `0708E61478569CD90E08B08469033510EC1314FC16D961709CC5FE467FC2D6CD`. The earlier cloud build (122,035,727 bytes, sha256 `EEB5B2F1…378D43D`) is superseded.
 
 - `android/app/build.gradle.kts` pins `ndkVersion = "27.1.12297006"` (the NDK
   fully installed on this machine). The Flutter 3.29 default

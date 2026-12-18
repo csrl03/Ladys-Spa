@@ -12,7 +12,8 @@ paid services are required.
 |---|---|---|
 | Recommendation engine + schedule rules | Vitest | `cd apps/web && npm test` |
 | Production build / type check | TypeScript + Vite | `cd apps/web && npm run build` |
-| SQL schema, RPC, RLS, concurrency, storage, realtime | local PostgreSQL + psycopg2 | `python supabase/tests/verify_local.py` |
+| SQL schema, RPC, RLS, concurrency, storage, realtime, email queue | local PostgreSQL + psycopg2 | `python supabase/tests/verify_local.py` |
+| Email Edge Function (templates, providers, handler) | Node + esbuild | `node supabase/functions/tests/email_function.test.mjs` |
 | Browser E2E + visual QA | Playwright-core (Edge) at 1440×900 and 390×844 | see `docs/QA_REPORT.md` |
 | Accessibility / SEO / best practices | Lighthouse | in-app browser |
 | Flutter logic + widget smoke | `flutter test` | `cd apps/mobile && flutter test` |
@@ -32,7 +33,7 @@ paid services are required.
 | Date/time helpers | Bogotá UTC-5 conversion; week Monday-first; bookable months; 60-day horizon boundaries |
 | Availability | Sunday empty; weekday 12 slots (75 min); Saturday 8 slots ending ≤14:00; 1h lead time; past/horizon reasons; active appointment overlap half-open; cancelled/completed/no-show ignored; blocks; 150-min combo fully occupied by 2 bookings; month summary consistent |
 
-### 2.2 SQL verification (`supabase/tests/verify_local.py`, 83 checks)
+### 2.2 SQL verification (`supabase/tests/verify_local.py`, 101 checks)
 
 | Group | What is asserted |
 |---|---|
@@ -50,6 +51,23 @@ paid services are required.
 | Quiz | Anon insert via RPC; malformed answers and >3 results rejected |
 | Storage | Anon upload only under `references/`; cannot list; customers cannot list; admin lists; bucket private 5 MB JPEG/PNG/WebP |
 | Constraints/realtime | Saturday 16:00 rejected; combo no slots ≥16:00; publication contains both tables; raw overlapping insert violates exclusion (23P01); non-active overlapping row allowed |
+| Email events | First booking queues `created`, `confirmed`, `cancelled_by_admin`; appointment without email produces no events; recipient lowercased; payload has service/date/time; admin no-show queues `no_show`; repeated confirm not duplicated; client RPC sets `cancelled_by='customer'` and queues `cancelled_by_customer`; invalid `cancelled_by` rejected; null email never queues; customers/anon cannot read and clients cannot insert `email_events`; admin reads queue. |
+
+### 2.2b Email Edge Function (`supabase/functions/tests/email_function.test.mjs`, 134 checks)
+
+| Area | Cases |
+|---|---|
+| Formatting | Bogotá date string → Spanish long date; 12-hour times including noon/midnight; time range; durations; COP formatting; short code; email normalization; sender parsing. |
+| Five templates | Subjects/titles/CTA for `created`, `confirmed`, `cancelled_by_admin`, `cancelled_by_customer`, `no_show`; service/date/time/duration/price/code/notes/logo in HTML and text; manage link vs rebook link; WhatsApp link; admin cancel has no manage link. |
+| Safety | `<script>` / HTML tags in name/service and `<img onerror>` in notes are escaped in HTML (and preserved as text in the plain-text alternative). |
+| Providers | Resend payload (Bearer key, from, to array, reply_to, html/text); Brevo payload (`api-key`, parsed sender, to objects, htmlContent/textContent, replyTo); missing key rejected; provider HTTP error surfaces. |
+| Handler | Pending → 200 sent with patch attempts=1, provider id, sent_at; already-sent → idempotent `already_sent` with no provider call; wrong webhook secret → 401; invalid UUID → 400; unknown event → 404; health GET; provider failure → 502 + failed patch; retry increments attempts and clears error; missing key fails cleanly; invalid recipient → skipped. |
+
+**Live status (2026-12-18):** Cloud pipeline deployed (migration, pg_net
+dispatch trigger, Edge Function). A QA booking created via the live RPC queued a
+`created` event; pg_net invoked the function and the event was marked `failed`
+only because no provider key exists yet. Real delivery awaits the owner's
+provider key + verified sender; test data was removed.
 
 ### 2.3 Browser E2E / visual checks
 
@@ -82,7 +100,7 @@ images, decorative art hidden from AT, reduced-motion CSS for web and
 |---|---|
 | `flutter analyze` | 0 issues |
 | `flutter test` (55 tests: recommendation, schedule, demo backend, widget flows) | 55 passed |
-| `flutter build apk --debug` (demo first, then `--dart-define` cloud build; Gradle/Android caches redirected off the full `C:` drive; NDK 27.1.12297006 pinned) | APK built: final **cloud-configured** 116.4 MB (122,035,727 bytes), package `co.ladysspa.ladysspa_app`, label `Lady's Spa`, SDK 21?35, URL + publishable key embedded |
+| `flutter build apk --debug` (demo first, then `--dart-define` cloud build; Gradle/Android caches redirected off the full `C:` drive; NDK 27.1.12297006 pinned) | APK built: final **cloud-configured** rebuild 121,979,706 bytes (~116.3 MiB), SHA-256 `0708E614…6FC2D6CD`, package `co.ladysspa.ladysspa_app`, label `Lady's Spa`, SDK 21–35, URL + publishable key embedded (previous cloud build superseded) |
 | Emulator/device interactive run | Not performed (no Android device/emulator connected) |
 | Live Supabase mode from the app | Cloud-configured APK built; not clicked through on a device (no emulator/device connected). Web production + SQL RPC contract verified against the same project. |
 

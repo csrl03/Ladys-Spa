@@ -1,8 +1,8 @@
 # Lady's Spa — Web + Android + Shared Backend
 
-**Descripción de la plataforma:** web React + Vite (Vercel) y app Android Flutter con backend compartido en Supabase (PostgreSQL, RLS, Auth, Storage y Realtime). Incluye agenda inteligente con cupos en tiempo real, Style Finder interactivo con recomendaciones deterministas sobre 12 diseños, carga de imágenes de referencia, consulta/cancelación de citas y panel administrativo. Funciona en modo demo local sin credenciales o en modo nube mediante variables de entorno.
+**Descripción de la plataforma:** web React + Vite (Vercel) y app Android Flutter con backend compartido en Supabase (PostgreSQL, RLS, Auth, Storage y Realtime). Incluye agenda inteligente con cupos en tiempo real, Style Finder interactivo con recomendaciones deterministas sobre 12 diseños, carga de imágenes de referencia, consulta/cancelación de citas, panel administrativo y avisos por correo en los cinco cambios de estado de una cita. Funciona en modo demo local sin credenciales o en modo nube mediante variables de entorno.
 
-**Estado actual:** desplegado en producción — web: https://ladys-spa.vercel.app · repositorio: https://github.com/csrl03/Ladys-Spa · backend Supabase: proyecto `fomwqnaoegjspigbqxys` (esquema, seed, RLS, Storage y Realtime aplicados y verificados).
+**Estado actual:** desplegado en producción — web: https://ladys-spa.vercel.app · repositorio: https://github.com/csrl03/Ladys-Spa · backend Supabase: proyecto `fomwqnaoegjspigbqxys` (esquema, seed, RLS, Storage, Realtime y pipeline de correo aplicados y verificados; el envío real de correos está pendiente de la credencial del proveedor).
 
 University project for **Lady's Spa**, a beauty studio specializing in manicure,
 pedicure and eyebrow design. The product combines a marketing website, a smart
@@ -33,6 +33,11 @@ Finder**) and an Android app — all sharing one backend.
    status management and time blocking. Double bookings are prevented in the
    UI, the demo store, the SQL RPC (advisory lock) and a GiST exclusion
    constraint.
+3. **Email notifications** — if the client entered an email, the backend queues
+   and sends five lifecycle messages: appointment created (awaiting confirmation),
+   confirmed by admin, cancelled by admin, cancelled by client, and marked
+   no-show. Delivery uses a Supabase Edge Function with Resend or Brevo; see
+   `docs/EMAIL_NOTIFICATIONS.md`.
 
 ## Quick start — web (demo mode, no credentials needed)
 
@@ -71,8 +76,9 @@ flutter build apk --debug   # -> build\app\outputs\flutter-apk\app-debug.apk
 ```
 
 A debug APK already configured for the live Supabase backend is at
-`apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` (116.4 MB; build
-flags in `docs/evidence/flutter-apk.txt`). If drive `C:` is short on space,
+`apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` (116.3 MiB, rebuilt
+2026-12-18 with the email changes; build flags and SHA-256 in
+`docs/evidence/flutter-apk.txt`). If drive `C:` is short on space,
 point `GRADLE_USER_HOME` and `ANDROID_USER_HOME` to another drive before
 building (see `apps/mobile/README.md`).
 
@@ -90,6 +96,11 @@ To reproduce from scratch:
 1. Create a Supabase project, run `supabase/migrations/20261217000100_init.sql`
    then `supabase/seed.sql` in the SQL Editor, and promote your admin user
    (`update public.profiles set role='admin' where id='<auth-user-id>';`).
+   For email notifications, also run
+   `supabase/migrations/20261218000100_email_notifications.sql`, enable
+   `pg_net`, apply `supabase/cloud/20261218000200_email_dispatch.sql` (update
+   project URL/key if not this project), deploy `send-appointment-email` and
+   set the provider secrets — see `docs/EMAIL_NOTIFICATIONS.md`.
 2. Web: create `apps/web/.env.local` from `.env.example`:
    ```env
    VITE_DATA_MODE=supabase
@@ -121,7 +132,8 @@ LADYSPA/
 │   ├── API_CONTRACT.md            # tables, RPCs, payloads, error handling
 │   ├── DESIGN_SYSTEM.md           # visual language, tokens, quiz art direction
 │   ├── RECOMMENDATION_ENGINE.md   # questions, 12 designs, weights, vectors
-│   ├── DECISIONS.md               # ADR-001 … ADR-010
+│   ├── DECISIONS.md               # ADR-001 … ADR-011
+│   ├── EMAIL_NOTIFICATIONS.md     # 5 lifecycle emails: pipeline, providers, secrets, retries
 │   ├── IMPLEMENTATION_PLAN.md     # tasks, weights, lifecycle, progress
 │   ├── TEST_PLAN.md               # strategy and test matrix
 │   ├── QA_REPORT.md               # executed tests and evidence
@@ -131,8 +143,12 @@ LADYSPA/
 │   └── evidence/                  # raw test/build/Lighthouse reports
 ├── supabase/
 │   ├── migrations/20261217000100_init.sql
+│   ├── migrations/20261218000100_email_notifications.sql
+│   ├── cloud/20261218000200_email_dispatch.sql   # live pg_net → Edge Function trigger
+│   ├── functions/send-appointment-email/        # Deno Edge Function (Resend/Brevo)
+│   ├── functions/tests/email_function.test.mjs  # 134 offline checks
 │   ├── seed.sql
-│   ├── tests/                     # local stubs + 83-check verification script
+│   ├── tests/                     # local stubs + 101-check SQL verification script
 │   └── README.md
 └── apps/
     ├── web/                       # React + Vite app (+ design generator script)
@@ -145,13 +161,15 @@ LADYSPA/
 |---|---|---|
 | Web unit tests (engine all 8,640 answer combinations + schedule rules) | `cd apps/web && npm test` | 24 passed |
 | Web production build | `cd apps/web && npm run build` | success |
-| SQL verification (seed, RPCs, concurrency, RLS, storage, realtime) | `python supabase/tests/verify_local.py` | 83 passed |
+| SQL verification (seed, RPCs, concurrency, RLS, storage, realtime, email queue) | `python supabase/tests/verify_local.py` | **101 passed** |
+| Email Edge Function tests (5 templates, XSS escaping, Resend/Brevo, retries, idempotency) | `node supabase/functions/tests/email_function.test.mjs` | **134 passed** |
 | Web browser QA (desktop 1440 + mobile 390) | Playwright-core flow | see `docs/QA_REPORT.md` |
 | Lighthouse landing page | in-app browser | 100 accessibility / 100 best practices / 100 SEO |
 | Flutter static analysis | `cd apps/mobile && flutter analyze` | 0 issues |
 | Flutter unit + widget tests | `cd apps/mobile && flutter test` | 55 passed |
-| Android debug APK | `flutter build apk --debug` + Supabase dart-defines (with cache workaround) | `app-debug.apk` built, **cloud-configured**, 116.4 MB, SHA-256 in `docs/evidence/flutter-apk.txt` |
+| Android debug APK | `flutter build apk --debug` + Supabase dart-defines (with cache workaround) | `app-debug.apk` rebuilt, **cloud-configured**, 121,979,706 bytes (~116.3 MiB), SHA-256 `0708E614…6FC2D6CD` |
 | Cloud production smoke (Vercel + Supabase) | Playwright on https://ladys-spa.vercel.app | admin login, booking + image upload, realtime admin, signed reference URL, confirm, lookup, cancel + realtime update — **passed**, 0 console errors; test data removed afterwards |
+| Email pipeline live | Supabase Cloud (migration + Edge Function `send-appointment-email` + pg_net dispatch) | **Deployed**; QA booking queued `created` event, pg_net invoked the function and it recorded `failed` only because no provider key is set yet; row cleaned. Real delivery awaits provider API key + verified sender (`docs/EMAIL_NOTIFICATIONS.md`) |
 
 A live Android-device / live Supabase-from-APK smoke test was not run here
 because no emulator/device was connected; the web production instance and the

@@ -9,17 +9,29 @@ auth-based admin access and realtime invalidation.
 | File | Purpose |
 |---|---|
 | `migrations/20261217000100_init.sql` | Full schema, enums, triggers, RPCs, RLS, grants, storage bucket/policies, realtime publication. |
+| `migrations/20261218000100_email_notifications.sql` | `cancelled_by` column, `email_events` queue/audit table, enqueue trigger for the 5 lifecycle emails, updated `cancel_appointment` RPC (`cancelled_by='customer'`). |
 | `seed.sql` | 7 services and the business hours (Mon–Fri 8h split + Sat 5h, Sun closed). Idempotent. |
+| `cloud/20261218000200_email_dispatch.sql` | Live-project pg_net trigger posting `{event_id}` to the `send-appointment-email` Edge Function. |
+| `functions/send-appointment-email/index.ts` | Deno Edge Function: renders 5 Spanish HTML/text emails and sends via Resend or Brevo; idempotent, logs attempts/errors. |
+| `functions/tests/email_function.test.mjs` | 134 offline checks for templates, escaping, providers, retries, auth and handler flow. |
 | `tests/00_local_stubs.sql` | **Local verification only** — stubs for Supabase roles/auth/storage/publication. Never run on a real project. |
-| `tests/verify_local.py` | Optional automated SQL verification against a local PostgreSQL (83 checks). |
+| `tests/verify_local.py` | Optional automated SQL verification against a local PostgreSQL (101 checks). |
 
 ## Current cloud state (2026-12-18)
 
 - Project ref `fomwqnaoegjspigbqxys` (`https://fomwqnaoegjspigbqxys.supabase.co`).
-- `migrations/20261217000100_init.sql` and `seed.sql` applied through the SQL
-  Editor (`Success. No rows returned`). REST check: 7 services, 11 business-hour
-  rows, `get_availability` for `semipermanente` returns 12 slots on a future
-  weekday.
+- `migrations/20261217000100_init.sql`, `migrations/20261218000100_email_notifications.sql`
+  and `seed.sql` applied through the SQL Editor. REST check: 7 services, 11
+  business-hour rows, `get_availability` for `semipermanente` returns 12 slots
+  on a future weekday. `pg_net` enabled and `email_events_dispatch` trigger
+  applied from `cloud/20261218000200_email_dispatch.sql`.
+- Edge Function `send-appointment-email` deployed with `--no-verify-jwt --use-api`;
+  health GET returns `{ ok: true, provider: "resend", configured: false }`.
+  Delivery awaits a provider API key + verified sender in function secrets; see
+  `docs/EMAIL_NOTIFICATIONS.md`. A QA booking proved appointment → trigger →
+  `email_events` → pg_net → function execution (event marked `failed` with
+  "Proveedor de correo sin configurar" before the provider key existed), then
+  the QA row was deleted.
 - Admin account `admin@ladysspa.com` created, email confirmed and promoted to
   `profiles.role='admin'` (password delivered separately; change it after first
   login).
@@ -114,8 +126,15 @@ mimics Supabase's roles/auth/storage/publication:
 python supabase/tests/verify_local.py --port 55432
 ```
 
-Last run: **83 checks passed, 0 failed** (covers seed, availability, 10+
+Last run: **101 checks passed, 0 failed** (covers seed, availability, 10+
 validation rejects, booking, double-booking, occupancy, RLS for anon/customer/
 admin, role-escalation block, blocks, lookup, cancel, quiz submissions, storage
-policies and realtime publication). The script runs inside a transaction and
+policies, realtime publication, `cancelled_by` constraint, all five email
+enqueue transitions, snapshot contents, no-email skip, idempotent duplicates
+and `email_events` admin-only RLS). The script runs inside a transaction and
 rolls back, so it leaves no data behind.
+
+Edge Function offline tests: `node supabase/functions/tests/email_function.test.mjs`
+→ **134 checks passed** (templates for the 5 emails, HTML escaping,
+Resend/Brevo request payloads, handler success/idempotency/401/400/404/502/
+retry/skip paths).

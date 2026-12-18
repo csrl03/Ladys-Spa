@@ -9,16 +9,18 @@ Follow this runbook to reproduce, operate or redeploy it.
 | Piece | Provisioned state |
 |---|---|
 | GitHub | `https://github.com/csrl03/Ladys-Spa` (public, `main`), concise platform description on the repo + README. |
-| Supabase | Project ref `fomwqnaoegjspigbqxys` (`https://fomwqnaoegjspigbqxys.supabase.co`). Migration + seed applied through SQL Editor; 7 services, 11 business-hour rows and all RPC/RLS/Storage objects live. Admin account `admin@ladysspa.com` created, auto-confirmed and promoted to `profiles.role='admin'`; password delivered separately (not in git). Publishable key is the only client key. |
+| Supabase | Project ref `fomwqnaoegjspigbqxys` (`https://fomwqnaoegjspigbqxys.supabase.co`). Migration + seed applied through SQL Editor; 7 services, 11 business-hour rows and all RPC/RLS/Storage objects live. Email extension applied too: `20261218000100_email_notifications.sql` (`cancelled_by`, `email_events`, enqueue trigger, updated `cancel_appointment`), `pg_net` enabled and `cloud/20261218000200_email_dispatch.sql` trigger created. Admin account `admin@ladysspa.com` created, auto-confirmed and promoted to `profiles.role='admin'`; password delivered separately (not in git). Publishable key is the only client key. |
 | Vercel | Project `ladys-spa` (team `csrl03s-projects`), root `apps/web`, framework Vite/`vercel.json`, auto-deploys on push to `main`. Production: **https://ladys-spa.vercel.app**. Env vars (Production + Preview): `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key). First deploy: **Ready in 17 s**. |
 | GitHub ↔ Vercel | Vercel login connected to GitHub + Vercel GitHub App permissions updated; repository imported from `csrl03/Ladys-Spa` `main` / `apps/web`. |
 | Cloud smoke test | Passed on production with 0 console errors: admin login → client booking (Manicura Spa, reference JPEG uploaded to private bucket) → new appointment appeared on admin board **without reload** → signed reference image loaded → confirm → client phone lookup → cancel → admin modal/row updated to *Cancelada* live. Test row + uploaded object deleted afterwards. |
-| Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is **cloud-configured** (`DATA_MODE=supabase` + project URL + publishable key embedded; 116.4 MB, SHA-256 `EEB5B2F1…378D43D`); no emulator/device was connected for an interactive run. |
+| Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is **cloud-configured** (`DATA_MODE=supabase` + project URL + publishable key embedded; 121,979,706 bytes ≈ 116.3 MiB, SHA-256 `0708E614…6FC2D6CD`, rebuilt 2026-12-18 with the email changes); no emulator/device was connected for an interactive run. |
+| Email notifications | Edge Function `send-appointment-email` deployed (`--no-verify-jwt --use-api`); health returns `{ ok:true, provider:"resend", configured:false }`. Live QA booking proved appointment → trigger → `email_events` → `pg_net` → function → status write-back (`failed`, `attempts=1`, missing provider key); QA row cleaned. Real delivery awaits provider secrets. See `docs/EMAIL_NOTIFICATIONS.md`. |
 
-Remaining owner actions: change the admin email/password to the owner's real
-inbox/password, replace contact/price/legal placeholders, build + install the
-cloud-configured Android APK on a device, and add edge rate limiting/cleanup
-before public promotion.
+Remaining owner actions: provide the email provider API key + verified sender so
+automatic notifications can actually be delivered, change the admin email/password
+to the owner's real inbox/password, replace contact/price/legal placeholders,
+install the cloud-configured Android APK on a device, and add edge rate
+limiting/cleanup before public promotion.
 
 ## 0. Prerequisites
 
@@ -59,6 +61,12 @@ flutter run                         # demo mode is the default
 1. Create a project (note region, database password, project URL and anon key).
 2. In **SQL Editor**, run `supabase/migrations/20261217000100_init.sql`, then
    `supabase/seed.sql`. Details and verification queries: `supabase/README.md`.
+2b. For email notifications, run
+   `supabase/migrations/20261218000100_email_notifications.sql`; enable
+   `pg_net` and run `supabase/cloud/20261218000200_email_dispatch.sql`; deploy
+   `send-appointment-email` and set provider secrets (see `docs/EMAIL_NOTIFICATIONS.md`).
+   The dispatch file contains the project URL + publishable key, so update both
+   if reusing it on a different project.
 3. Create the admin user in **Authentication → Users → Add user** (auto-confirm)
    and promote it:
    ```sql
@@ -69,7 +77,7 @@ flutter run                         # demo mode is the default
    JPEG-PNG-WebP limits and that realtime includes `calendar_occupancy` and
    `schedule_blocks`.
 5. Optional: run `python supabase/tests/verify_local.py` against a local
-   throwaway PostgreSQL first (83 checks; see `supabase/README.md`).
+   throwaway PostgreSQL first (101 checks; see `supabase/README.md`).
 
 ## 3. Deploy the web app to Vercel
 
@@ -147,7 +155,7 @@ flutter build apk --release `
   `android/app/build.gradle.kts` pins `ndkVersion = "27.1.12297006"` (the NDK
   fully installed on the original build machine; revert to
   `flutter.ndkVersion` if your default NDK is complete). A built debug APK configured for the live Supabase backend
-  (116.4 MB, 122,035,727 bytes, SHA-256 `EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D`)
+  (121,979,706 bytes ≈ 116.3 MiB, SHA-256 `0708E61478569CD90E08B08469033510EC1314FC16D961709CC5FE467FC2D6CD`)
   is in `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`.
 - Output: `build/app/outputs/flutter-apk/app-release.apk` (or `app-debug.apk`).
 - The anon key is bundled by design (RLS protects data); never bundle the
@@ -172,6 +180,7 @@ flutter build apk --release `
 |---|---|
 | Web errors | Vercel → Project → Logs / Analytics; add Sentry if desired. |
 | API / DB | Supabase → Reports, Logs, Advisors (fix security/performance warnings). |
+| Email notifications | Query `public.email_events` for `pending`/`failed` rows and errors; retry an event by POSTing `{event_id}` to `send-appointment-email`; logs are admin-only. Runbook: `docs/EMAIL_NOTIFICATIONS.md`. |
 | Backups | Enable PITR on paid plans; manual backup before schema changes. |
 | Storage cleanup | Scheduled job for orphan objects under `references/` not referenced in `appointment_references` (24h threshold). |
 | Rate limiting | Add Vercel/Cloudflare edge rate limits or Turnstile to booking/lookup endpoints before heavy public traffic. |
@@ -181,6 +190,8 @@ flutter build apk --release `
 
 ## 7. Launch blockers / placeholders
 
+- [ ] Email provider secrets set (Brevo or Resend API key + verified sender)
+      and live delivery confirmed for all five lifecycle emails.
 - [ ] Real WhatsApp number, Instagram, email, city and street address.
 - [ ] Confirm final service catalog, prices and opening hours with the owner.
 - [ ] Replace demo testimonials with consented real reviews (or remove them).

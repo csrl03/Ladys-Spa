@@ -415,7 +415,7 @@ export class SupabaseBackend implements BookingBackend {
   async adminUpdateStatus(id: string, status: AppointmentStatus): Promise<Appointment> {
     const { data, error } = await this.client
       .from('appointments')
-      .update({ status })
+      .update({ status, cancelled_by: status === 'cancelled' ? 'admin' : null })
       .eq('id', id)
       .select(
         'id, service_id, appointment_date, start_time, end_time, status, customer_name, customer_phone, customer_email, notes, source, recommendation_key, created_at, ' +

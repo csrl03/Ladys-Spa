@@ -46,6 +46,7 @@ Trigger `handle_new_user` creates a profile on signup.
 | `status` | appointment_status | default `pending` |
 | `notes` | text | ≤ 500 chars |
 | `source` | appointment_source | `web` / `android` / `admin` |
+| `cancelled_by` | text null | `customer` or `admin` (set by `cancel_appointment` / admin update); drives which cancellation email is sent |
 | `recommendation_key` | text null | design id from Style Finder |
 | `during` | tsrange generated | `tsrange(appointment_date + start_time, appointment_date + end_time)` |
 | `created_at`, `updated_at` | timestamptz | |
@@ -73,6 +74,19 @@ published to `supabase_realtime`; RLS allows public read.
 ### quiz_submissions
 `id uuid pk`, `answers jsonb`, `result_keys text[]`, `top_key text`,
 `source text`, `created_at`. Insert via `save_quiz_submission`; read only admin.
+
+### email_events (added by `20261218000100_email_notifications.sql`)
+`id uuid pk`, `appointment_id uuid fk on delete cascade`, `event_type text`
+(`created` | `confirmed` | `cancelled_by_admin` | `cancelled_by_customer` |
+`no_show`), `recipient_email text`, `status` (`pending` | `sent` | `failed` |
+`skipped`), `attempts int`, `provider_message_id text`, `last_error text`,
+`payload jsonb` (snapshot used to render the email), `created_at`, `sent_at`.
+Unique `(appointment_id, event_type)`. RLS: admin `SELECT` only; writes by the
+Edge Function with the service role. Enqueue trigger
+`appointments_enqueue_email_events` inserts one event per lifecycle transition
+when `customer.email` is valid. Dispatch trigger (cloud file) calls the
+`send-appointment-email` Edge Function through pg_net. Full contract and
+provider setup: `docs/EMAIL_NOTIFICATIONS.md`.
 
 ## 3. RPC functions
 
@@ -139,8 +153,26 @@ date/time descending, each with service info and a `can_cancel` boolean
 Does not include reference image URLs.
 
 ### `cancel_appointment(p_id uuid, p_phone text)`
-Cancels (sets `cancelled`) when phone matches and `can_cancel` is true; returns
-the updated appointment as `jsonb`. Errors: not found / not cancellable (`P0001`).
+Cancels when phone matches and `can_cancel` is true; sets
+`status='cancelled'`, `cancelled_by='customer'` and returns the updated
+appointment as `jsonb` (includes `cancelled_by`). The DB trigger queues the
+`cancelled_by_customer` email. Errors: not found / not cancellable (`P0001`).
+
+### Admin status update (PostgREST `PATCH appointments`)
+Admin clients must send `{ "status": <status>, "cancelled_by": "admin" }` when
+status is `cancelled`; for any other status send `cancelled_by: null`. Older
+clients that omit `cancelled_by` still produce a `cancelled_by_admin` email
+(trigger treats null as admin). Status changes trigger the corresponding email
+event automatically.
+
+### `send-appointment-email` Edge Function (Deno)
+- `GET` → `{ ok, service, provider, configured }` health.
+- `POST { "event_id": "<uuid>" }` (also accepts `{ "record": { "id": "<uuid>" } }`)
+  → reads the event with the service role; if already `sent` returns
+  `{ ok: true, status: "already_sent" }`; otherwise renders and sends via Resend
+  or Brevo, updates `email_events` and returns `{ ok, status }`.
+- Deployed with `--no-verify-jwt`; optional `EMAIL_WEBHOOK_SECRET` can require
+  `x-webhook-secret`. Full provider/secrets reference: `docs/EMAIL_NOTIFICATIONS.md`.
 
 ### `save_quiz_submission(p_answers jsonb, p_result_keys text[], p_top_key text, p_source text)`
 Inserts a quiz submission (top_key validated to exist in the known list by

@@ -23,6 +23,7 @@ import {
   Heart,
   ImagePlus,
   Info,
+  Mail,
   Palette,
   ShieldCheck,
   Sparkles,
@@ -458,6 +459,16 @@ export default function AgendaPage() {
                 Recibimos tu solicitud de cita. El equipo de Lady&apos;s Spa te contactará por WhatsApp para confirmar
                 los detalles de tu diseño.
               </p>
+
+              {backend.mode === 'supabase' && appointment.customerEmail && (
+                <p className="confirm-email-note">
+                  <Mail size={15} />
+                  <span>
+                    También enviaremos avisos a <strong>{appointment.customerEmail}</strong> cuando Lady&apos;s Spa
+                    confirme o cancele tu cita.
+                  </span>
+                </p>
+              )}
 
               <div className="confirm-code">
                 <span>Código de tu cita</span>

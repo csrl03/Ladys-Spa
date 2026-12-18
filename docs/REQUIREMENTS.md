@@ -18,6 +18,7 @@
 | FR-12 | Real-time updates. | Must | Client availability and admin agenda refresh on booking/status/block changes (demo: BroadcastChannel/storage; cloud: Supabase Realtime + refetch). |
 | FR-13 | Android app with Home, Style Finder, Agenda/booking and My appointments. | Must | `flutter analyze` passes; core flows work in demo mode and cloud mode uses the same RPC contract. |
 | FR-14 | Consistent brand across web and app. | Must | Shared palette, type, circular logo, illustrations and Spanish copy. |
+| FR-15 | Email notifications for appointment lifecycle: created (awaiting confirmation), confirmed by admin, cancelled by admin, cancelled by customer, and marked no-show. | Must | Email sent only when a valid customer email exists; queue snapshot per event; idempotent per appointment/event type; admin cancel vs customer cancel distinguished; delivery attempts/errors logged; retryable. |
 
 ## Non-functional requirements
 
@@ -31,6 +32,7 @@
 | NFR-06 | Robustness: clear loading/empty/error states; conflict recovery; upload validation both client and server. |
 | NFR-07 | Maintainability: TypeScript strict mode, typed backend interface, SQL migrations + seed, documented decisions. |
 | NFR-08 | Portability: no cloud credentials hardcoded; env vars for web and Dart defines for Flutter. |
+| NFR-09 | Email safety/reliability: all dynamic HTML escaped, provider keys only in server-side secrets, no email sent without consent/email, delivery failures never roll back appointments, retries idempotent, logs admin-only. |
 
 ## Business rules
 

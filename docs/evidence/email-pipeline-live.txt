@@ -1,0 +1,72 @@
+Lady's Spa — live email pipeline verification
+Date: 2026-12-18 (UTC)
+Project: fomwqnaoegjspigbqxys (https://fomwqnaoegjspigbqxys.supabase.co)
+
+1) Migration applied in Supabase SQL Editor
+   File: supabase/migrations/20261218000100_email_notifications.sql
+   Result: Success. No rows returned
+   Verified via SQL query:
+   - information_schema.columns (appointments.cancelled_by) -> 1 row
+   - information_schema.columns (email_events) -> 11 columns
+   - pg_extension: supabase_vault present; pg_net not yet installed at that query
+
+2) pg_net enable + dispatch trigger
+   SQL executed:
+     create extension if not exists pg_net with schema extensions;
+     -> pg_proc: net.http_post(url text, body jsonb, params jsonb,
+        headers jsonb, timeout_milliseconds integer)
+   File: supabase/cloud/20261218000200_email_dispatch.sql
+   Result: Success. No rows returned
+   Trigger email_events_dispatch created on public.email_events.
+
+3) Edge Function deploy (Supabase CLI 3.7.0, --use-api)
+   Command (access token passed via env, not stored in repo):
+     npx supabase functions deploy send-appointment-email \
+       --remote=fomwqnaoegjspigbqxys --use-api --no-verify-jwt --yes
+   Result:
+     {"project_ref":"fomwqnaoegjspigbqxys",
+      "functions":["send-appointment-email"],
+      "message":"Deployed Functions."}
+   Health check:
+     GET /functions/v1/send-appointment-email (apikey: publishable key)
+     HTTP 200
+     {"ok":true,"service":"send-appointment-email","provider":"resend","configured":false}
+
+4) Live end-to-end pipeline check (booking -> event -> pg_net -> function -> status)
+   Created via public RPC create_appointment:
+     QA Notificaciones / 3009990002 / qa-email@example.com
+     service: Manicura Spa (slug manicura-spa)
+     date: 2026-12-19, start: 09:00, source: web
+     appointment id: 73c81205-8e44-49fd-a5f2-27dd86631bde
+
+   SELECT id, event_type, recipient_email, status, attempts,
+          left(last_error, 160), created_at, sent_at
+   FROM public.email_events
+   WHERE appointment_id = '73c81205-8e44-49fd-a5f2-27dd86631bde';
+
+   Result (1 row):
+     id:            27bf0163-a641-44ff-a7be-47db856b6458
+     event_type:    created
+     recipient:     qa-email@example.com
+     status:        failed
+     attempts:      1
+     last_error:    Proveedor de correo sin configurar: falta RESEND_API_KEY o BREVO_API_KEY.
+     created_at:    2026-12-18 21:01:12.597067+00
+     sent_at:       NULL
+
+   Interpretation: the appointment insert queued the snapshotted `created`
+   event, pg_net invoked the deployed Edge Function, and the function wrote back
+   attempts=1 and the missing-provider error. Real provider delivery is the
+   only remaining step and requires RESEND_API_KEY or BREVO_API_KEY plus a
+   verified sender in Supabase function secrets.
+
+5) Cleanup
+   delete from public.appointments
+   where id = '73c81205-8e44-49fd-a5f2-27dd86631bde';
+   select count(*) from public.appointments where customer_phone = '3009990002';
+   -> 0
+   (email_events rows cascade on appointment delete; test event removed)
+
+6) Offline verification (same day)
+   python supabase/tests/verify_local.py -> RESULT: 101 passed, 0 failed
+   node supabase/functions/tests/email_function.test.mjs -> PASS 134 checks

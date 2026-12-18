@@ -1280,6 +1280,33 @@ class _AgendaPageState extends State<AgendaPage> {
         ),
         const SizedBox(height: 10),
         const Center(child: StatusPill(status: AppointmentStatus.pending)),
+        if (_backend.mode == 'supabase' && appt.customerEmail.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF7F1),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFC7E8D8)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(Icons.mark_email_read_outlined, size: 17, color: AppColors.success),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'También enviaremos avisos a ${appt.customerEmail} cuando Lady\'s Spa confirme o cancele tu cita.',
+                    style: AppType.manrope(size: 12, weight: FontWeight.w600, color: const Color(0xFF1D5C45), height: 1.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         AppCard(
           padding: const EdgeInsets.all(18),

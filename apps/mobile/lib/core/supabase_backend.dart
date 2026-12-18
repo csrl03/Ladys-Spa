@@ -457,7 +457,12 @@ class SupabaseBackend implements BookingBackend {
     try {
       final data = await client
           .from('appointments')
-          .update({'status': status.wire})
+          .update({
+            'status': status.wire,
+            // Lets the DB enqueue trigger choose "cancelada por la manicurista"
+            // vs "cancelada por el cliente"; cleared for any other status.
+            'cancelled_by': status == AppointmentStatus.cancelled ? 'admin' : null,
+          })
           .eq('id', id)
           .select(_adminSelect)
           .single();

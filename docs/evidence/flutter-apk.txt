@@ -1,43 +1,31 @@
-Flutter Android debug APK — verification evidence (updated 2026-12-18)
-======================================================================
+Lady's Spa — Flutter cloud-configured debug APK (final 2026-12-18 build)
 
-File:    apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
-Mode:    CLOUD (Supabase)
-Size:    122,035,727 bytes (116.4 MB)
-SHA-256: EEB5B2F11719E63E65EAE63B11B5BEBDA6CEEBB5230191F26B5B2FA8F378D43D
-Built:   2026-12-18
+Environment:
+  GRADLE_USER_HOME=E:\gradle_home_ladysspa
+  ANDROID_USER_HOME=E:\android_user_home_ladysspa
+  Flutter 3.29.3 / Dart 3.7.2 / JDK 17 / NDK 27.1.12297006
 
-Build command (Gradle caches on E: because C: was nearly full):
-  $env:GRADLE_USER_HOME='E:\gradle_home_ladysspa'
-  $env:ANDROID_USER_HOME='E:\android_user_home_ladysspa'
+Command:
   flutter build apk --debug `
     --dart-define=DATA_MODE=supabase `
     --dart-define=SUPABASE_URL=https://fomwqnaoegjspigbqxys.supabase.co `
     --dart-define=SUPABASE_ANON_KEY=sb_publishable_3PI8jQ3KKeNRn7ypfH_m4Q_P4jB1Zvu
-  Result: "Running Gradle task 'assembleDebug'... 206.9s" -> "√ Built build\app\outputs\flutter-apk\app-debug.apk"
 
-Static inspection:
-  - aapt badging: package co.ladysspa.ladysspa_app, versionCode 1, versionName 1.0.0,
-    compileSdk 35, minSdk 21, targetSdk 35, label "Lady's Spa", INTERNET permission.
-  - assets/flutter_assets/kernel_blob.bin contains the Supabase project URL and the
-    client publishable key (dart-defines applied). The publishable key is client-safe;
-    no service_role / secret key is present.
+Output:
+  Running Gradle task 'assembleDebug'...  112.0s
+  √ Built build\app\outputs\flutter-apk\app-debug.apk
 
-Contents / config:
-  - DATA_MODE=supabase: main.dart calls Supabase.initialize(url, publishableKey) and uses
-    SupabaseBackend; on initialization failure it logs and falls back to DemoBackend.
-  - Admin login in cloud mode uses Supabase email/password + profiles.role='admin'.
-  - Initial debug APK built earlier in demo mode was 103,853,668 bytes
-    (SHA-256 F8A6F1A28F9FF415048025FFE8ED705489B04DF35CF2443448D808FD161E705D);
-    it was replaced by this cloud-configured build.
+Artifact:
+  Path:     apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+  Size:     121,979,706 bytes (~116.3 MiB / 122.0 MB decimal)
+  SHA-256:  0708E61478569CD90E08B08469033510EC1314FC16D961709CC5FE467FC2D6CD
+  Built:    2026-12-18 16:07 local
 
-Not verified interactively on a device/emulator:
-  - No Android device/emulator was connected (`flutter devices` lists only Windows/Edge).
-  - Cloud mode from Flutter was compiled/analyzed and its backend contract was verified
-    from web + SQL, but not clicked through on a physical device. Install the APK and
-    exercise Home -> Style Finder -> Agenda (upload photo) -> Admin to confirm on-device.
-
-Tests/static checks (still valid):
-  - flutter analyze: "No issues found!"
-  - flutter test: "+55: All tests passed!" (demo backend / engine / widget harness)
-  - Android project pins ndkVersion 27.1.12297006 (fully installed NDK on the build machine).
+Notes:
+- Includes the email-notification client changes: admin status updates send
+  cancelled_by='admin' (cleared for other statuses), and the admin confirmation
+  note mentions email notices in cloud mode.
+- Built against the live Supabase project with the publishable key only; no
+  service-role key or provider secret is bundled.
+- Flutter analyze: 0 issues; flutter test: 55/55 passed (verified 2026-12-18).
+- No Android device/emulator was connected for an interactive run.
