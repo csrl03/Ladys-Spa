@@ -14,13 +14,13 @@ Follow this runbook to reproduce, operate or redeploy it.
 | GitHub ↔ Vercel | Vercel login connected to GitHub + Vercel GitHub App permissions updated; repository imported from `csrl03/Ladys-Spa` `main` / `apps/web`. |
 | Cloud smoke test | Passed on production with 0 console errors: admin login → client booking (Manicura Spa, reference JPEG uploaded to private bucket) → new appointment appeared on admin board **without reload** → signed reference image loaded → confirm → client phone lookup → cancel → admin modal/row updated to *Cancelada* live. Test row + uploaded object deleted afterwards. |
 | Android | Debug APK at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` is **cloud-configured** (`DATA_MODE=supabase` + project URL + publishable key embedded; 121,979,706 bytes ≈ 116.3 MiB, SHA-256 `0708E614…6FC2D6CD`, rebuilt 2026-12-18 with the email changes); no emulator/device was connected for an interactive run. |
-| Email notifications | Edge Function `send-appointment-email` deployed (`--no-verify-jwt --use-api`); health returns `{ ok:true, provider:"resend", configured:false }`. Live QA booking proved appointment → trigger → `email_events` → `pg_net` → function → status write-back (`failed`, `attempts=1`, missing provider key); QA row cleaned. Real delivery awaits provider secrets. See `docs/EMAIL_NOTIFICATIONS.md`. |
+| Email notifications | Edge Function `send-appointment-email` deployed (`--no-verify-jwt --use-api`) with Brevo secrets in Supabase; health returns `{ ok:true, provider:"brevo", configured:true }`. Live QA appointment through all five transitions: 5 `email_events` rows `sent` (`attempts=1`, provider ids), Brevo logged `requests` + `delivered` for every message; QA row/events deleted. Brevo API-key IP blocking disabled so Edge Function egress is accepted. See `docs/EMAIL_NOTIFICATIONS.md` and `docs/evidence/email-delivery-live.txt`. |
 
-Remaining owner actions: provide the email provider API key + verified sender so
-automatic notifications can actually be delivered, change the admin email/password
-to the owner's real inbox/password, replace contact/price/legal placeholders,
-install the cloud-configured Android APK on a device, and add edge rate
-limiting/cleanup before public promotion.
+Remaining owner actions: change the admin email/password to the owner's real
+inbox/password, replace contact/price/legal placeholders, install the
+cloud-configured Android APK on a device, optionally verify a Lady's Spa domain
+for the email sender (currently a verified individual sender in Brevo), and add
+edge rate limiting/cleanup before public promotion.
 
 ## 0. Prerequisites
 
@@ -190,8 +190,9 @@ flutter build apk --release `
 
 ## 7. Launch blockers / placeholders
 
-- [ ] Email provider secrets set (Brevo or Resend API key + verified sender)
-      and live delivery confirmed for all five lifecycle emails.
+- [ ] Optional branding: verify a Lady's Spa sender domain in Brevo and update
+      `EMAIL_FROM`/`EMAIL_REPLY_TO` (currently a verified individual sender; live
+      delivery of all five emails confirmed).
 - [ ] Real WhatsApp number, Instagram, email, city and street address.
 - [ ] Confirm final service catalog, prices and opening hours with the owner.
 - [ ] Replace demo testimonials with consented real reviews (or remove them).

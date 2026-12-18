@@ -111,10 +111,16 @@ secret, set `EMAIL_WEBHOOK_SECRET` and add the same `x-webhook-secret` header to
 
 ### Provider notes
 
-- **Brevo** (recommended when there is no own domain): create a free account,
-  verify a sender email in *Senders & IP → Senders* (a verification code is
-  emailed to that address), create an API key (`xkeysib-…`), and use that
-  verified address in `EMAIL_FROM`. Free tier: 300 emails/day.
+- **Brevo** (used live; recommended when there is no own domain): create a free
+  account, verify a sender email in *Senders & IP → Senders* (a verification
+  code is emailed to that address), create an API key (`xkeysib-…`), and use that
+  verified address in `EMAIL_FROM`. Free tier: 300 email credits. **Important:**
+  in *Security → Authorised IPs*, API-key IP blocking must be **off** (as of
+  2026-12-18 it is off on the live account) because Supabase Edge Functions use
+  dynamic egress IPs; if it is re-enabled, provider calls fail with HTTP 401
+  ("unrecognised IP address"). The statistics API is limited to 2 requests/second.
+  Also, if `EMAIL_PROVIDER` is omitted the function auto-detects the provider
+  from the secret names; `EMAIL_PROVIDER=brevo` is set explicitly on the live project.
 - **Resend**: create an API key (`re_…`) and verify a domain (DNS records). For
   a quick test without a domain, `onboarding@resend.dev` only delivers to the
   Resend account owner's email; it cannot email arbitrary clients.
@@ -172,8 +178,9 @@ from public.email_events where status in ('pending', 'failed') order by created_
 |---|---|
 | Migration applied on live project (`cancelled_by`, `email_events`, triggers, RPC) | **Done** |
 | pg_net enabled + dispatch trigger applied | **Done** |
-| Edge Function deployed (`--no-verify-jwt --use-api`) | **Done**; health returns `configured:false` |
+| Edge Function deployed (`--no-verify-jwt --use-api`) | **Done**; health returns `{ ok:true, provider:"brevo", configured:true }` |
 | Web/Android admin send `cancelled_by='admin'`; client cancel RPC sets `'customer'`; confirmation UI mentions email notices | **Done** |
 | Offline verification | SQL **101/101** (includes email checks), Edge Function **134/134** |
-| Live pipeline check (booking → event → pg_net → function) | **Passed up to provider call**: event reached function and was marked `failed` with `Proveedor de correo sin configurar…`, `attempts=1`; test booking/event deleted afterwards |
-| Real email delivery | **Pending**: needs provider API key + verified sender in function secrets, then retry test and real client send |
+| Live pipeline check (booking → event → pg_net → function) | **Passed** (first run before provider key: event reached function and was marked `failed` with `Proveedor de correo sin configurar…`, `attempts=1`; test booking/event deleted) |
+| Provider secrets configured | **Done** (Brevo verified sender active; secrets set via Supabase CLI: `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `APP_URL`; values only in Supabase, not in repo) |
+| Real email delivery (all 5 events, Brevo) | **Passed 2026-12-18**: live QA appointment through `created → confirmed → cancelled_by_customer → cancelled_by_admin → no_show` produced 5 `email_events` rows with `status='sent'`, `attempts=1`, provider message ids and `last_error=null`; Brevo logged `requests` + `delivered` for every message (`docs/evidence/email-delivery-live.txt`). QA appointment/events deleted afterwards. |

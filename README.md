@@ -2,7 +2,7 @@
 
 **Descripción de la plataforma:** web React + Vite (Vercel) y app Android Flutter con backend compartido en Supabase (PostgreSQL, RLS, Auth, Storage y Realtime). Incluye agenda inteligente con cupos en tiempo real, Style Finder interactivo con recomendaciones deterministas sobre 12 diseños, carga de imágenes de referencia, consulta/cancelación de citas, panel administrativo y avisos por correo en los cinco cambios de estado de una cita. Funciona en modo demo local sin credenciales o en modo nube mediante variables de entorno.
 
-**Estado actual:** desplegado en producción — web: https://ladys-spa.vercel.app · repositorio: https://github.com/csrl03/Ladys-Spa · backend Supabase: proyecto `fomwqnaoegjspigbqxys` (esquema, seed, RLS, Storage, Realtime y pipeline de correo aplicados y verificados; el envío real de correos está pendiente de la credencial del proveedor).
+**Estado actual:** desplegado en producción — web: https://ladys-spa.vercel.app · repositorio: https://github.com/csrl03/Ladys-Spa · backend Supabase: proyecto `fomwqnaoegjspigbqxys` (esquema, seed, RLS, Storage, Realtime y pipeline de correo aplicados y verificados, con envío real de los 5 correos mediante Brevo).
 
 University project for **Lady's Spa**, a beauty studio specializing in manicure,
 pedicure and eyebrow design. The product combines a marketing website, a smart
@@ -36,8 +36,9 @@ Finder**) and an Android app — all sharing one backend.
 3. **Email notifications** — if the client entered an email, the backend queues
    and sends five lifecycle messages: appointment created (awaiting confirmation),
    confirmed by admin, cancelled by admin, cancelled by client, and marked
-   no-show. Delivery uses a Supabase Edge Function with Resend or Brevo; see
-   `docs/EMAIL_NOTIFICATIONS.md`.
+   no-show. Delivery uses a Supabase Edge Function with Brevo or Resend; the live
+   deployment uses Brevo and all five emails were verified as delivered
+   (`docs/EMAIL_NOTIFICATIONS.md`, `docs/evidence/email-delivery-live.txt`).
 
 ## Quick start — web (demo mode, no credentials needed)
 
@@ -169,7 +170,7 @@ LADYSPA/
 | Flutter unit + widget tests | `cd apps/mobile && flutter test` | 55 passed |
 | Android debug APK | `flutter build apk --debug` + Supabase dart-defines (with cache workaround) | `app-debug.apk` rebuilt, **cloud-configured**, 121,979,706 bytes (~116.3 MiB), SHA-256 `0708E614…6FC2D6CD` |
 | Cloud production smoke (Vercel + Supabase) | Playwright on https://ladys-spa.vercel.app | admin login, booking + image upload, realtime admin, signed reference URL, confirm, lookup, cancel + realtime update — **passed**, 0 console errors; test data removed afterwards |
-| Email pipeline live | Supabase Cloud (migration + Edge Function `send-appointment-email` + pg_net dispatch) | **Deployed**; QA booking queued `created` event, pg_net invoked the function and it recorded `failed` only because no provider key is set yet; row cleaned. Real delivery awaits provider API key + verified sender (`docs/EMAIL_NOTIFICATIONS.md`) |
+| Email notifications live | Supabase Cloud (migration + pg_net + Edge Function with Brevo) | **Deployed and delivering**: health shows `provider:"brevo", configured:true`; a live QA appointment traversed all five transitions (`created`, `confirmed`, `cancelled_by_customer`, `cancelled_by_admin`, `no_show`) — 5 `email_events` rows `sent` with provider ids and Brevo logged `requests` + `delivered` for each; QA appointment/events deleted |
 
 A live Android-device / live Supabase-from-APK smoke test was not run here
 because no emulator/device was connected; the web production instance and the

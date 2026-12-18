@@ -26,12 +26,14 @@ auth-based admin access and realtime invalidation.
   on a future weekday. `pg_net` enabled and `email_events_dispatch` trigger
   applied from `cloud/20261218000200_email_dispatch.sql`.
 - Edge Function `send-appointment-email` deployed with `--no-verify-jwt --use-api`;
-  health GET returns `{ ok: true, provider: "resend", configured: false }`.
-  Delivery awaits a provider API key + verified sender in function secrets; see
-  `docs/EMAIL_NOTIFICATIONS.md`. A QA booking proved appointment → trigger →
-  `email_events` → pg_net → function execution (event marked `failed` with
-  "Proveedor de correo sin configurar" before the provider key existed), then
-  the QA row was deleted.
+  health GET returns `{ ok: true, provider: "brevo", configured: true }`.
+  Brevo secrets are set in Supabase (`EMAIL_PROVIDER=brevo`, API key, verified
+  sender, reply-to, app URL); API-key IP blocking is disabled because Edge
+  Function egress IPs are dynamic. A live QA appointment produced 5 `sent`
+  events (`created`, `confirmed`, `cancelled_by_customer`, `cancelled_by_admin`,
+  `no_show`) and Brevo logged `requests` + `delivered` for all five; QA data was
+  deleted. See `docs/EMAIL_NOTIFICATIONS.md` and
+  `docs/evidence/email-delivery-live.txt`.
 - Admin account `admin@ladysspa.com` created, email confirmed and promoted to
   `profiles.role='admin'` (password delivered separately; change it after first
   login).

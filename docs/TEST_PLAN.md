@@ -63,11 +63,14 @@ paid services are required.
 | Providers | Resend payload (Bearer key, from, to array, reply_to, html/text); Brevo payload (`api-key`, parsed sender, to objects, htmlContent/textContent, replyTo); missing key rejected; provider HTTP error surfaces. |
 | Handler | Pending → 200 sent with patch attempts=1, provider id, sent_at; already-sent → idempotent `already_sent` with no provider call; wrong webhook secret → 401; invalid UUID → 400; unknown event → 404; health GET; provider failure → 502 + failed patch; retry increments attempts and clears error; missing key fails cleanly; invalid recipient → skipped. |
 
-**Live status (2026-12-18):** Cloud pipeline deployed (migration, pg_net
-dispatch trigger, Edge Function). A QA booking created via the live RPC queued a
-`created` event; pg_net invoked the function and the event was marked `failed`
-only because no provider key exists yet. Real delivery awaits the owner's
-provider key + verified sender; test data was removed.
+**Live status (2026-12-18):** Cloud pipeline deployed and **delivering via
+Brevo**. Secrets configured (`EMAIL_PROVIDER=brevo`, key, verified sender,
+reply-to, app URL); health returns `provider:"brevo", configured:true`. A live
+QA appointment driven through all five transitions produced 5 `sent` events
+(attempts=1, provider ids) and Brevo logged `requests` + `delivered` for each;
+QA data removed. Brevo API-key IP blocking is off because Edge Function egress
+IPs are dynamic; the statistics API is rate-limited to 2 requests/second.
+Evidence: `docs/evidence/email-delivery-live.txt`.
 
 ### 2.3 Browser E2E / visual checks
 

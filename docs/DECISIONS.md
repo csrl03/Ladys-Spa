@@ -76,7 +76,8 @@ appointments.
 **Why:** enables live updates without exposing customer names/phones.
 
 ## ADR-011 — Email notifications: DB queue + pg_net + Edge Function + provider API
-**Status:** accepted (2026-12-18), extended at the user's request.
+**Status:** accepted (2026-12-18), extended at the user's request; live delivery
+verified with Brevo on 2026-12-18.
 **Context:** Clients who enter an email must receive at least five lifecycle
 messages (created, confirmed, admin-cancelled, self-cancelled, no-show), from
 the shared backend for web and Android.
@@ -96,8 +97,10 @@ suits a project without a domain).
 **Consequences:** requires one provider API key + verified sender, a project
 environment for the Edge Function, and pg_net on the Supabase project. Function
 endpoint is public but only accepts random event UUIDs, is idempotent, and can
-optionally require `EMAIL_WEBHOOK_SECRET`. Real delivery is pending receipt of
-the provider credential.
+optionally require `EMAIL_WEBHOOK_SECRET`. The live project uses Brevo with
+secrets set in Supabase, API-key IP blocking off (Edge Function egress IPs are
+dynamic) and a verified individual sender; a verified Lady's Spa domain can
+replace `EMAIL_FROM` later.
 
 ## ADR-010 — Contact placeholders centralized
 **Status:** accepted.

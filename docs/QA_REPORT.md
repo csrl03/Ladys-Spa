@@ -21,8 +21,8 @@ https://ladys-spa.vercel.app; cloud smoke tests are recorded in §8.
 | Lighthouse landing page | **Accessibility 100 · Best Practices 100 · SEO 100**, 0 failed audits | in-app browser Lighthouse JSON |
 | Flutter analyze / tests / APK | **0 analyze issues ? 55/55 tests passed ? cloud-configured debug APK rebuilt (116.3 MiB)** | `docs/evidence/flutter-analyze.txt`, `flutter-test.txt`, `flutter-apk.txt` |
 | Cloud production (Vercel + Supabase) | **Deployed**; live smoke passed (booking + image, realtime admin, signed URLs, confirm, lookup, cancel), 0 console errors | §8, `docs/evidence/cloud-smoke.txt` |
-| Email notifications pipeline | **Deployed** (migration + Edge Function + pg_net); live QA booking queued event and invoked function → failed only for missing provider key, attempts=1; cleaned | §9, `docs/evidence/email-pipeline-live.txt` |
-| Real email delivery (5 types) | **Pending provider credential** (Resend or Brevo API key + verified sender); offline rendering/provider/handler tests pass | `docs/EMAIL_NOTIFICATIONS.md` |
+| Email notifications pipeline | **Deployed and delivering** via Brevo: live QA appointment through all 5 transitions produced 5 `sent` events with provider ids and Brevo `delivered` logs; test data removed | §9, `docs/evidence/email-delivery-live.txt` |
+| Real email delivery (5 types) | **Passed** (`created`, `confirmed`, `cancelled_by_admin`, `cancelled_by_customer`, `no_show` each delivered to the verified inbox; attempts=1, no errors) | `docs/evidence/email-delivery-live.txt` |
 
 ## 2. Web unit tests (24)
 
@@ -220,9 +220,11 @@ manicurist, (3) cancelled by the manicurist, (4) cancelled by the client, and
 | Web build + tests after client changes (`cancelled_by: 'admin'` on admin update, confirmation email note) | Build OK; 24/24 tests. Runtime module JS compiled. |
 | Flutter analyze + tests after client changes (`cancelled_by: 'admin'`, cloud email note; fixed two date-dependent demo-seed test assertions) | Analyze 0 issues; **55/55 tests passed**. |
 | Live migration on Supabase Cloud | Applied successfully (`Success. No rows returned`); `email_events` has 11 columns, `appointments.cancelled_by` exists, `pg_net` enabled (`net.http_post`), dispatch trigger `email_events_dispatch` created. |
-| Live Edge Function deploy | `supabase functions deploy send-appointment-email --remote=fomwqnaoegjspigbqxys --use-api --no-verify-jwt --yes` → **Deployed**. Health GET → `{ ok:true, service:"send-appointment-email", provider:"resend", configured:false }`. |
-| Live pipeline check | Created QA booking `QA Notificaciones` (`qa-email@example.com`, 2026-12-19 09:00) via public RPC. Trigger queued `created` event; pg_net invoked the function; row ended `failed`, `attempts=1`, `last_error="Proveedor de correo sin configurar: falta RESEND_API_KEY o BREVO_API_KEY."`. This confirms DB→queue→dispatch→function→status update works; only the provider call is blocked. QA booking/event deleted afterwards (`qa_rows_left = 0`). |
-| Real delivery | **Not yet** — needs provider API key + verified sender in Supabase function secrets; then T-18 retries a queued event and verifies actual inbox receipt for the five types. |
+| Live Edge Function deploy | `supabase functions deploy send-appointment-email --remote=fomwqnaoegjspigbqxys --use-api --no-verify-jwt --yes` → **Deployed**. Health GET initially returned `{ ok:true, service:"send-appointment-email", provider:"resend", configured:false }` (before provider secrets were set; after secrets it returns `provider:"brevo", configured:true`). |
+| Live pipeline check | Created QA booking `QA Notificaciones` (`qa-email@example.com`, 2026-12-19 09:00) via public RPC. Trigger queued `created` event; pg_net invoked the function; row ended `failed`, `attempts=1`, `last_error="Proveedor de correo sin configurar: falta RESEND_API_KEY o BREVO_API_KEY."`. This confirmed DB→queue→dispatch→function→status write-back before secrets existed. QA booking/event deleted afterwards (`qa_rows_left = 0`). |
+| Provider secrets + health | Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `APP_URL` via Supabase CLI. Brevo verified sender active; API-key IP blocking disabled so dynamic Edge Function egress is accepted. Health GET → `{ ok:true, service:"send-appointment-email", provider:"brevo", configured:true }`. |
+| Real delivery (5 types, live) | **Passed**: QA appointment `2026-12-21 09:00` (Manicura Spa) driven through `create` → admin confirm → public `cancel_appointment` RPC → admin reopen/confirm → admin cancel → admin reopen pending → admin `no_show`. Exactly 5 `email_events` rows (`created`, `confirmed`, `cancelled_by_customer`, `cancelled_by_admin`, `no_show`), each `status='sent'`, `attempts=1`, `last_error=null`, with provider message ids. Brevo statistics API showed `requests` + `delivered` for every message (10 events, subjects match the five templates). QA appointment deleted; cascade removed events; 5 credits consumed (295 left). |
 
 Design/runbook: `docs/EMAIL_NOTIFICATIONS.md`. Automatic test evidence:
-`docs/evidence/email-function-tests.txt`, `docs/evidence/email-pipeline-live.txt`.
+`docs/evidence/email-function-tests.txt`, `docs/evidence/email-pipeline-live.txt`,
+`docs/evidence/email-delivery-live.txt`.

@@ -13,7 +13,7 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 | Admin account | **Created**, email confirmed, role `admin` | `admin@ladysspa.com` — password delivered separately; change it after first login |
 | Web app (landing, Style Finder, agenda, Mis citas, admin) | Done; demo + cloud modes verified; responsive desktop/mobile QA | `apps/web` |
 | Android app (Flutter) | Done; `flutter analyze` 0 issues, 55/55 tests; debug APK rebuilt **cloud-configured** (121,979,706 bytes ≈ 116.3 MiB, Supabase URL + publishable key embedded, includes `cancelled_by='admin'` + email note) | `apps/mobile` + `docs/evidence/flutter-apk.txt` |
-| Email notifications | **Pipeline live**: migration, `pg_net` dispatch trigger and Edge Function `send-appointment-email` deployed; queued/dispatched/logged events verified live. **Real delivery pending** provider API key + verified sender (Resend or Brevo) | `docs/EMAIL_NOTIFICATIONS.md` |
+| Email notifications | **Live and delivering**: migration, `pg_net` dispatch trigger, Edge Function `send-appointment-email` and Brevo verified sender configured; all five lifecycle emails verified as delivered to a real inbox (`docs/evidence/email-delivery-live.txt`) | `docs/EMAIL_NOTIFICATIONS.md` |
 | Local demo mode | Works without credentials | `cd apps/web && npm run dev` |
 | Documentation | Brief, requirements, architecture, API contract, email guide, design system, engine spec, ADRs, plan, QA, deployment runbook, status, credits | `docs/`, `supabase/README.md`, `apps/mobile/README.md` |
 
@@ -34,10 +34,13 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
   reference URL load, confirm, phone lookup, cancel + realtime update → **all
   passed, 0 errors** (`docs/evidence/cloud-smoke.txt`). Test data cleaned up.
 - Curated screenshots: `docs/screenshots/`.
-- **Live email pipeline check:** a QA booking queued `created`, pg_net invoked
-  the deployed function (`attempts=1`), and the event was marked `failed` only
-  for the missing provider key; QA appointment/event removed
-  (`docs/evidence/email-pipeline-live.txt`).
+- **Live email delivery (Brevo):** health returns `{ ok:true, provider:"brevo",
+  configured:true }`. A QA appointment driven through all five transitions
+  (`created`, `confirmed`, `cancelled_by_customer`, `cancelled_by_admin`,
+  `no_show`) produced 5 `email_events` rows with `status='sent'`, `attempts=1`
+  and provider message ids; Brevo logged `requests` + `delivered` for each; QA
+  appointment/events removed (`docs/evidence/email-delivery-live.txt`, earlier
+  pre-key pipeline check in `docs/evidence/email-pipeline-live.txt`).
 
 ## 3. Configuration now in place
 
@@ -47,13 +50,12 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 | Vercel | Project `ladys-spa`, root `apps/web`, preset from `vercel.json` (Vite), env vars `VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key) set for Production + Preview. First build/deploy ready in 17 s. |
 | GitHub | `csrl03/Ladys-Spa`, branch `main`, Vercel GitHub app access granted, concise technical repo description + README. |
 | Android | Debug APK is **cloud-configured** (`DATA_MODE=supabase`, project URL + publishable key embedded; SHA-256 `0708E614…6FC2D6CD`). Rebuild with the same dart-defines for any new environment. |
-| Email | Edge Function `send-appointment-email` deployed (`--no-verify-jwt`), `pg_net` dispatch trigger active, health returns `{ ok:true, configured:false }`. No provider secrets set yet. |
+| Email | Edge Function `send-appointment-email` deployed (`--no-verify-jwt`), `pg_net` dispatch trigger active, health returns `{ ok:true, provider:"brevo", configured:true }`. Brevo provider secrets set in Supabase (`EMAIL_PROVIDER`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `APP_URL`); verified sender active in Brevo; API-key IP blocking disabled so Edge Function egress can call Brevo. |
 
 ## 4. Pending owner actions
 
 | Item | Why / action |
 |---|---|
-| Email provider (blocking real notifications) | The pipeline is ready but real emails cannot be sent until Supabase function secrets hold a provider API key + verified sender. Recommended: **Brevo** — verify a sender email (a personal Gmail works) and provide the `xkeysib-…` API key; alternative: **Resend** (`re_…` key + verified domain/sender). Then set `EMAIL_PROVIDER`, `BREVO_API_KEY`/`RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` (see `docs/EMAIL_NOTIFICATIONS.md`). |
 | Admin identity | Temporary admin is `admin@ladysspa.com` with a generated password sent in chat. Change the password and, if desired, the email to the owner's real inbox in **Supabase → Authentication → Users**. |
 | Device run of Android app | Cloud-configured APK is built (121,979,706 bytes, `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`). Install it on a physical Android device and test Home → Style Finder → Agenda (photo upload) → Admin. No emulator/device was connected here. |
 | Real business data | Replace WhatsApp `+57 300 123 4567`, `hola@ladysspa.co`, `@ladysspa`, “Dirección por confirmar · Colombia”, final prices/hours, testimonials, legal/privacy text (`apps/web/src/lib/site.ts`, `apps/mobile/lib/data/site.dart`, `supabase/seed.sql` if prices change). |
@@ -68,11 +70,14 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
   current debug APK is also built with cloud flags (`DATA_MODE=supabase`) but awaits a device run.
 - **Style Finder is deterministic** (weighted 100-point scoring over 12 designs,
   exhaustive 8,640-answer check), wrapped in the animated “AI-like” experience.
-- **Email delivery pending credentials:** all five lifecycle events
-  (created, confirmed, cancelled by admin, cancelled by customer, no-show) are
-  queued only when the customer entered a valid email, snapshotted and
-  dispatched. Without `BREVO_API_KEY`/`RESEND_API_KEY` the function marks events
-  `failed` with a clear error (no data loss); demo mode does not send real email.
+- **Email delivery active via Brevo:** all five lifecycle events (created,
+  confirmed, cancelled by admin, cancelled by customer, no-show) are queued only
+  when the customer entered a valid email, snapshotted and dispatched; live
+  delivery was verified. The current `EMAIL_FROM` uses a verified individual
+  sender address in Brevo; verifying a Lady's Spa domain later is recommended
+  for branding/reputation (update `EMAIL_FROM`/`EMAIL_REPLY_TO` secrets). Keep
+  Brevo API-key IP blocking disabled for Edge Function sends; demo mode does not
+  send real email.
 - **Rate limiting** relies on Supabase/Vercel platform limits; no custom
   per-phone/IP throttle is implemented in-app yet.
 - **Images:** 12 design cards are original in-repo SVG→PNG illustrations;
@@ -85,11 +90,10 @@ Flutter specialist) · **Active plan:** `docs/IMPLEMENTATION_PLAN.md`.
 
 ## 6. Recommended next steps
 
-1. Provide the email provider credential + verified sender so T-18 can set
-   Supabase secrets, retry delivery and confirm all five emails in a real inbox.
-2. Change the temporary admin credentials to the owner's real inbox/password.
-3. Install the cloud-mode APK on a phone; test one booking + image picker flow
+1. Change the temporary admin credentials to the owner's real inbox/password.
+2. Install the cloud-mode APK on a phone; test one booking + image picker flow
    and confirm in the admin panel (and observe the emails).
-4. Replace placeholders and legal copy; decide on a custom domain (optional).
-5. Add edge rate limiting + orphan upload cleanup before public promotion.
-6. Prepare release signing / Play Store listing if publishing.
+3. Replace placeholders and legal copy; decide on a custom domain and verified
+   Brevo sender domain (optional).
+4. Add edge rate limiting + orphan upload cleanup before public promotion.
+5. Prepare release signing / Play Store listing if publishing.

@@ -38,7 +38,7 @@ specialist (subagent, mobile) + reviewer pass by orchestrator (QA of both).
 | T-15 | Deployment runbook, README, credits, QA report, status | Orchestrator | P1 | all | 2 | DONE |
 | T-16 | Cloud go-live: push GitHub repo, apply Supabase migration/seed, provision admin, import + deploy web on Vercel, live cloud smoke test, cleanup | Orchestrator | P0 | T-04, T-11, T-15 | 4 | DONE |
 | T-17 | Email notifications: `cancelled_by` + `email_events` migration, enqueue trigger, cancel/admin RPC updates, pg_net dispatch, Edge Function (Resend/Brevo templates for 5 events), local SQL + function tests, live deploy | Orchestrator | P0 | T-16 | 4 | DONE |
-| T-18 | Configure email provider credentials + verified sender in Supabase secrets, run live delivery test and confirm all 5 emails | Orchestrator + owner credential | P0 | T-17 | 2 | READY |
+| T-18 | Configure email provider credentials + verified sender in Supabase secrets, run live delivery test and confirm all 5 emails | Orchestrator + owner credential | P0 | T-17 | 2 | DONE |
 
 ## Waves
 
@@ -51,11 +51,11 @@ specialist (subagent, mobile) + reviewer pass by orchestrator (QA of both).
 
 Computed with the orchestrator progress calculator from the table above:
 
-- **Weighted progress (before email extension): 100.0 % — 54 / 54 weight, 16 / 16 tasks DONE.**
-- **Email extension (2026-12-18):** T-17 DONE (weight 4); T-18 READY (weight 2) —
-  pipeline deployed and tested up to the provider call; live delivery awaits
-  the owner's provider API key and verified sender. Current weighted progress:
-  **96.7 % (58 / 60)** while T-18 is open; 100 % once the live email test passes.
+- **Weighted progress: 100.0 % — 60 / 60 weight, 18 / 18 tasks DONE.**
+- **Email extension (2026-12-18):** T-17 and T-18 both DONE (weights 4 + 2) —
+  migration, pg_net dispatch, Edge Function, client `cancelled_by` updates, and
+  live Brevo delivery verified for all five lifecycle events (5 emails
+  `delivered` in Brevo logs; QA data cleaned).
 - Evidence: `docs/QA_REPORT.md`, `docs/evidence/` and `docs/screenshots/`.
 - Acceptance review performed by the orchestrator: SQL re-run locally
   (101/101 after email migration, plus 134/134 Edge Function checks), Vitest (24/24), production build, Playwright desktop/mobile flows,
@@ -63,13 +63,15 @@ Computed with the orchestrator progress calculator from the table above:
   `flutter test` (55/55), APK inspection (`aapt dump badging`), plus the
   2026-12-18 cloud go-live (GitHub push, Supabase migration + seed, Vercel
   production deploy and live cloud smoke test — `docs/evidence/cloud-smoke.txt`)
-  and the live email pipeline check (`docs/evidence/email-pipeline-live.txt`).
-  The cloud-configured debug APK was rebuilt with the email client changes on
-  2026-12-18 (121,979,706 bytes, SHA-256 `0708E614…6FC2D6CD`).
+  and the live email pipeline check (`docs/evidence/email-pipeline-live.txt`)
+  plus live Brevo delivery verification of all five emails
+  (`docs/evidence/email-delivery-live.txt`). The cloud-configured debug APK was
+  rebuilt with the email client changes on 2026-12-18 (121,979,706 bytes,
+  SHA-256 `0708E614…6FC2D6CD`).
 - Remaining items are owner/device actions, not unfinished build scope:
-  supply the email provider API key + verified sender (T-18), change the
-  temporary admin credentials, test the cloud APK on a physical Android device,
-  replace contact/price/legal placeholders, and add edge rate limiting/cleanup
+  change the temporary admin credentials, test the cloud APK on a physical
+  Android device, replace contact/price/legal placeholders, optionally verify a
+  custom domain for the sender address, and add edge rate limiting/cleanup
   before promotion (see `docs/STATUS.md` and `docs/DEPLOYMENT.md`).
 
 Cloud deployment was executed on 2026-12-18 (GitHub + Supabase + Vercel); see

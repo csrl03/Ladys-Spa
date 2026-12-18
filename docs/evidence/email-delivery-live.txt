@@ -1,0 +1,70 @@
+Lady's Spa — live email delivery verification (Brevo)
+Date: 2026-12-18 (UTC)
+Project: fomwqnaoegjspigbqxys
+
+Configuration:
+- Supabase Edge Function secrets set with the Supabase CLI (values not stored in
+  this repository):
+    EMAIL_PROVIDER=brevo
+    BREVO_API_KEY=<secret>
+    EMAIL_FROM=Lady's Spa <verified sender in the Brevo account>
+    EMAIL_REPLY_TO=<verified sender in the Brevo account>
+    APP_URL=https://ladys-spa.vercel.app
+- Brevo: sender is verified and active in the account. The account's
+  "block unauthorized IPs for API keys" protection was enabled and rejected API
+  calls from outside a whitelist (HTTP 401). It was disabled for API keys so the
+  Edge Function's dynamic egress IPs can call the Brevo API; SMTP blocking
+  stayed off. If re-enabled, Edge Function sends will fail with 401 until the
+  setting is changed again.
+- Health check after setting secrets:
+    GET /functions/v1/send-appointment-email
+    {"ok":true,"service":"send-appointment-email","provider":"brevo","configured":true}
+
+Live end-to-end delivery test:
+- Method: appointments were exercised through the same public RPCs and admin
+  REST updates used by the web/Android clients, with the recipient set to the
+  owner's verified inbox in Brevo. The temporary admin access token came from
+  the Supabase Auth password flow and was not stored.
+- QA appointment: Manicura Spa (manicura-spa), 2026-12-21 09:00, name
+  "QA Correos", notes "Prueba automatizada de notificaciones", source web.
+  Appointment id: 517b0acf-2fb9-4017-bb0e-ef46648f8c66
+
+Transitions and resulting email_events rows (all status sent, attempts 1,
+last_error null, provider_message_id populated):
+
+  event_type            status  attempts  provider_message_id
+  --------------------  ------  --------  --------------------------------------------------
+  created               sent    1         <202612182215.11255499266@smtp-relay.mailin.fr>
+  confirmed             sent    1         <202612182215.80933672498@smtp-relay.mailin.fr>
+  cancelled_by_customer sent    1         <202612182215.81125557734@smtp-relay.mailin.fr>
+  cancelled_by_admin    sent    1         <202612182215.15989451582@smtp-relay.mailin.fr>
+  no_show               sent    1         <202612182216.60166040144@smtp-relay.mailin.fr>
+
+- Transitions: create_appointment (created) -> admin PATCH status=confirmed
+  (confirmed) -> public cancel_appointment RPC with matching phone
+  (cancelled_by_customer, cancelled_by='customer') -> admin reopen to confirmed
+  (no duplicate confirmed email) -> admin PATCH status=cancelled,
+  cancelled_by='admin' (cancelled_by_admin) -> admin reopen to pending ->
+  admin PATCH status=no_show (no_show). Total events = 5, exactly one per
+  lifecycle type (no duplicates).
+
+Brevo delivery log verification:
+- GET https://api.brevo.com/v3/smtp/statistics/events
+  (days=2, limit=50, email=<owner's verified inbox>) returned 10 events:
+  "requests" + "delivered" for each of the 5 message ids above.
+- Confirmed delivered subjects:
+    created                 Recibimos tu solicitud de cita · Lady's Spa
+    confirmed               ¡Tu cita está confirmada! · Lady's Spa
+    cancelled_by_admin      Tu cita fue cancelada por Lady's Spa
+    cancelled_by_customer   Cancelaste tu cita
+    no_show                 Registramos tu inasistencia a la cita · Lady's Spa
+- Brevo account plan after test: free, credits 295 (5 consumed by the test).
+- Note: the Brevo statistics endpoint enforces 2 requests/second and returns
+  429 if queried in a tight loop; verification queries should be spaced.
+
+Cleanup:
+- DELETE /rest/v1/appointments?id=eq.517b0acf-2fb9-4017-bb0e-ef46648f8c66 as admin
+  returned HTTP 200; follow-up SELECT returned 0 rows. The 5 email_events rows
+  were removed by ON DELETE CASCADE.
+- The temporary Supabase personal access token used for deployment/secrets was
+  revoked after the test; temp token files were removed.
